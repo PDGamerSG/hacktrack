@@ -8,8 +8,10 @@ import { requestTime } from "@/lib/model";
 export default async function FoundPage() {
   await connection();
   const [{ catalog, stale }, hackathons] = await Promise.all([readFound(), listHackathons()]);
-  // Keep the list fresh even if the daily cron has not run yet.
-  if (stale) after(() => refreshFound().catch(() => undefined));
+  // The daily cron refreshes production, so page visits can use the saved catalog.
+  if (stale && process.env.VERCEL_ENV !== "production") {
+    after(() => refreshFound().catch(() => undefined));
+  }
   const seen = Object.values(catalog.firstSeen);
   const baseline = seen.length ? seen.reduce((a, b) => (a < b ? a : b)) : "";
   const items: FoundItem[] = catalog.events.map((e) => ({
