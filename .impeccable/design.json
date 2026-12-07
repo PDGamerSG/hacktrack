@@ -1,0 +1,425 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-15T17:21:05.964Z",
+  "title": "Design System: Hacktrack",
+  "extensions": {
+    "colorMeta": {
+      "accent-fill": {
+        "role": "primary",
+        "displayName": "Accent Fill",
+        "tonalRamp": [
+          "oklch(15.0% 0.2131 287.4)",
+          "oklch(26.4% 0.2131 287.4)",
+          "oklch(37.9% 0.2131 287.4)",
+          "oklch(49.3% 0.2131 287.4)",
+          "oklch(60.7% 0.2131 287.4)",
+          "oklch(72.1% 0.2131 287.4)",
+          "oklch(83.6% 0.2131 287.4)",
+          "oklch(95.0% 0.2131 287.4)"
+        ]
+      },
+      "accent-fill-hover": {
+        "role": "primary",
+        "displayName": "Accent Fill Hover",
+        "tonalRamp": [
+          "oklch(15.0% 0.2117 286.1)",
+          "oklch(26.4% 0.2117 286.1)",
+          "oklch(37.9% 0.2117 286.1)",
+          "oklch(49.3% 0.2117 286.1)",
+          "oklch(60.7% 0.2117 286.1)",
+          "oklch(72.1% 0.2117 286.1)",
+          "oklch(83.6% 0.2117 286.1)",
+          "oklch(95.0% 0.2117 286.1)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent",
+        "tonalRamp": [
+          "oklch(15.0% 0.2026 287.9)",
+          "oklch(26.4% 0.2026 287.9)",
+          "oklch(37.9% 0.2026 287.9)",
+          "oklch(49.3% 0.2026 287.9)",
+          "oklch(60.7% 0.2026 287.9)",
+          "oklch(72.1% 0.2026 287.9)",
+          "oklch(83.6% 0.2026 287.9)",
+          "oklch(95.0% 0.2026 287.9)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Accent Dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.2031 286.0)",
+          "oklch(26.4% 0.2031 286.0)",
+          "oklch(37.9% 0.2031 286.0)",
+          "oklch(49.3% 0.2031 286.0)",
+          "oklch(60.7% 0.2031 286.0)",
+          "oklch(72.1% 0.2031 286.0)",
+          "oklch(83.6% 0.2031 286.0)",
+          "oklch(95.0% 0.2031 286.0)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Accent Soft",
+        "tonalRamp": [
+          "oklch(15.0% 0.0246 298.6)",
+          "oklch(26.4% 0.0246 298.6)",
+          "oklch(37.9% 0.0246 298.6)",
+          "oklch(49.3% 0.0246 298.6)",
+          "oklch(60.7% 0.0246 298.6)",
+          "oklch(72.1% 0.0246 298.6)",
+          "oklch(83.6% 0.0246 298.6)",
+          "oklch(95.0% 0.0246 298.6)"
+        ]
+      },
+      "focus-surface": {
+        "role": "primary",
+        "displayName": "Focus Surface",
+        "tonalRamp": [
+          "oklch(15.0% 0.0763 295.3)",
+          "oklch(26.4% 0.0763 295.3)",
+          "oklch(37.9% 0.0763 295.3)",
+          "oklch(49.3% 0.0763 295.3)",
+          "oklch(60.7% 0.0763 295.3)",
+          "oklch(72.1% 0.0763 295.3)",
+          "oklch(83.6% 0.0763 295.3)",
+          "oklch(95.0% 0.0763 295.3)"
+        ]
+      },
+      "focus-ink": {
+        "role": "neutral",
+        "displayName": "Focus Ink",
+        "tonalRamp": [
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
+        ]
+      },
+      "focus-muted": {
+        "role": "neutral",
+        "displayName": "Focus Muted",
+        "tonalRamp": [
+          "oklch(15.0% 0.0484 302.8)",
+          "oklch(26.4% 0.0484 302.8)",
+          "oklch(37.9% 0.0484 302.8)",
+          "oklch(49.3% 0.0484 302.8)",
+          "oklch(60.7% 0.0484 302.8)",
+          "oklch(72.1% 0.0484 302.8)",
+          "oklch(83.6% 0.0484 302.8)",
+          "oklch(95.0% 0.0484 302.8)"
+        ]
+      },
+      "orange": {
+        "role": "secondary",
+        "displayName": "Orange",
+        "tonalRamp": [
+          "oklch(15.0% 0.1306 59.2)",
+          "oklch(26.4% 0.1306 59.2)",
+          "oklch(37.9% 0.1306 59.2)",
+          "oklch(49.3% 0.1306 59.2)",
+          "oklch(60.7% 0.1306 59.2)",
+          "oklch(72.1% 0.1306 59.2)",
+          "oklch(83.6% 0.1306 59.2)",
+          "oklch(95.0% 0.1306 59.2)"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Green",
+        "tonalRamp": [
+          "oklch(15.0% 0.0735 171.1)",
+          "oklch(26.4% 0.0735 171.1)",
+          "oklch(37.9% 0.0735 171.1)",
+          "oklch(49.3% 0.0735 171.1)",
+          "oklch(60.7% 0.0735 171.1)",
+          "oklch(72.1% 0.0735 171.1)",
+          "oklch(83.6% 0.0735 171.1)",
+          "oklch(95.0% 0.0735 171.1)"
+        ]
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "Blue",
+        "tonalRamp": [
+          "oklch(15.0% 0.0908 250.3)",
+          "oklch(26.4% 0.0908 250.3)",
+          "oklch(37.9% 0.0908 250.3)",
+          "oklch(49.3% 0.0908 250.3)",
+          "oklch(60.7% 0.0908 250.3)",
+          "oklch(72.1% 0.0908 250.3)",
+          "oklch(83.6% 0.0908 250.3)",
+          "oklch(95.0% 0.0908 250.3)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "tonalRamp": [
+          "oklch(15.0% 0.0041 271.4)",
+          "oklch(26.4% 0.0041 271.4)",
+          "oklch(37.9% 0.0041 271.4)",
+          "oklch(49.3% 0.0041 271.4)",
+          "oklch(60.7% 0.0041 271.4)",
+          "oklch(72.1% 0.0041 271.4)",
+          "oklch(83.6% 0.0041 271.4)",
+          "oklch(95.0% 0.0041 271.4)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "tonalRamp": [
+          "oklch(15.0% 0.0000 0.0)",
+          "oklch(26.4% 0.0000 0.0)",
+          "oklch(37.9% 0.0000 0.0)",
+          "oklch(49.3% 0.0000 0.0)",
+          "oklch(60.7% 0.0000 0.0)",
+          "oklch(72.1% 0.0000 0.0)",
+          "oklch(83.6% 0.0000 0.0)",
+          "oklch(95.0% 0.0000 0.0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "oklch(15.0% 0.0277 290.5)",
+          "oklch(26.4% 0.0277 290.5)",
+          "oklch(37.9% 0.0277 290.5)",
+          "oklch(49.3% 0.0277 290.5)",
+          "oklch(60.7% 0.0277 290.5)",
+          "oklch(72.1% 0.0277 290.5)",
+          "oklch(83.6% 0.0277 290.5)",
+          "oklch(95.0% 0.0277 290.5)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "tonalRamp": [
+          "oklch(15.0% 0.0252 297.0)",
+          "oklch(26.4% 0.0252 297.0)",
+          "oklch(37.9% 0.0252 297.0)",
+          "oklch(49.3% 0.0252 297.0)",
+          "oklch(60.7% 0.0252 297.0)",
+          "oklch(72.1% 0.0252 297.0)",
+          "oklch(83.6% 0.0252 297.0)",
+          "oklch(95.0% 0.0252 297.0)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "tonalRamp": [
+          "oklch(15.0% 0.0108 286.2)",
+          "oklch(26.4% 0.0108 286.2)",
+          "oklch(37.9% 0.0108 286.2)",
+          "oklch(49.3% 0.0108 286.2)",
+          "oklch(60.7% 0.0108 286.2)",
+          "oklch(72.1% 0.0108 286.2)",
+          "oklch(83.6% 0.0108 286.2)",
+          "oklch(95.0% 0.0108 286.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Page heading",
+        "purpose": "Main view titles."
+      },
+      "title": {
+        "displayName": "Project title",
+        "purpose": "Project and section headings."
+      },
+      "body": {
+        "displayName": "Interface text",
+        "purpose": "Forms, tasks, and supporting content."
+      }
+    },
+    "shadows": [
+      {
+        "name": "project-card",
+        "value": "0 2px 3px #29204403",
+        "purpose": "Faint separation under resting project cards."
+      },
+      {
+        "name": "search-results",
+        "value": "0 14px 50px light-dark(#31234d18, #00000018)",
+        "purpose": "Lift header search results above the workspace."
+      },
+      {
+        "name": "dialog",
+        "value": "0 25px 100px light-dark(#26163e25, #00000025)",
+        "purpose": "Separate a dialog from its dimmed backdrop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-state",
+        "value": "150ms",
+        "purpose": "Background and border state changes."
+      },
+      {
+        "name": "mobile-drawer",
+        "value": "200ms ease",
+        "purpose": "Navigation drawer movement."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "Existing reduced-motion override disables sustained movement."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "1280px"
+      },
+      {
+        "name": "navigation-drawer",
+        "value": "900px"
+      },
+      {
+        "name": "mobile",
+        "value": "700px"
+      },
+      {
+        "name": "narrow-mobile",
+        "value": "390px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary button from the shared action styles.",
+      "html": "<button class=\"ds-button-primary\">Add hackathon</button>",
+      "css": ".ds-button-primary{font:600 14px/1.4 \"DM Sans Variable\",sans-serif;min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s;background:var(--accent-fill);color:#fff;border-color:var(--accent-fill);box-shadow:0 2px 4px #25114a12}.ds-button-primary:hover:not(:disabled){background:var(--accent-fill-hover);border-color:var(--accent-fill-hover)}.ds-button-primary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.ds-button-primary:disabled{opacity:.5;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-button-primary{transition:none}}"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secondary button from the shared action styles.",
+      "html": "<button class=\"ds-button-secondary\">Export backup</button>",
+      "css": ".ds-button-secondary{font:600 14px/1.4 \"DM Sans Variable\",sans-serif;min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s;background:var(--white);color:light-dark(#6e6574,#b9b2c6);border-color:light-dark(#e7e2ed,#4a3a5d)}.ds-button-secondary:hover:not(:disabled){background:light-dark(#f8f5fc,#211e2b);border-color:light-dark(#dcd0ed,#4a3a5d)}.ds-button-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.ds-button-secondary:disabled{opacity:.5;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-button-secondary{transition:none}}"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Ghost button from the shared action styles.",
+      "html": "<button class=\"ds-button-ghost\">Cancel</button>",
+      "css": ".ds-button-ghost{font:600 14px/1.4 \"DM Sans Variable\",sans-serif;min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s;background:transparent;color:light-dark(#6e6577,#b9b2c6);padding-inline:4px}.ds-button-ghost:hover:not(:disabled){color:var(--accent)}.ds-button-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.ds-button-ghost:disabled{opacity:.5;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-button-ghost{transition:none}}"
+    },
+    {
+      "name": "Destructive button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive button from the shared action styles.",
+      "html": "<button class=\"ds-button-danger\">Delete hackathon</button>",
+      "css": ".ds-button-danger{font:600 14px/1.4 \"DM Sans Variable\",sans-serif;min-height:42px;padding:10px 15px;border:1px solid transparent;border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s;background:light-dark(#cb616c,#9e4b69);color:#fff;border-color:light-dark(#cb616c,#61404f)}.ds-button-danger:hover:not(:disabled){background:light-dark(#b95560,#9e4b69)}.ds-button-danger:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.ds-button-danger:disabled{opacity:.5;cursor:not-allowed}@media(prefers-reduced-motion:reduce){.ds-button-danger{transition:none}}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Labeled form input with a visible keyboard outline.",
+      "html": "<label class=\"ds-field\">Project name<input type=\"text\" placeholder=\"Name your project\" /></label>",
+      "css": ".ds-field{display:grid;gap:8px;color:var(--ink);font:400 13px \"DM Sans Variable\",sans-serif}.ds-field input{font:400 14px \"DM Sans Variable\",sans-serif;min-height:44px;padding:10px 12px;border:1px solid light-dark(#e7def0,#4a3a5d);border-radius:7px;background:var(--white);color:var(--ink)}.ds-field input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}@media(max-width:700px){.ds-field input{font-size:16px;min-height:46px}}"
+    },
+    {
+      "name": "Selected navigation",
+      "kind": "nav",
+      "refersTo": "navigation-active",
+      "description": "The current workspace view.",
+      "html": "<nav aria-label=\"Workspace\"><a class=\"ds-nav\" href=\"#overview\" aria-current=\"page\">Overview</a></nav>",
+      "css": ".ds-nav{display:block;padding:11px 14px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font:500 14px \"DM Sans Variable\",sans-serif;text-decoration:none}.ds-nav:focus-visible{outline:2px solid var(--accent);outline-offset:3px}"
+    },
+    {
+      "name": "Project tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Compact, non-interactive supporting project metadata.",
+      "html": "<span class=\"ds-tag\">AI / ML</span>",
+      "css": ".ds-tag{display:inline-flex;padding:4px 7px;border:1px solid light-dark(#efecf3,#4a3a5d);border-radius:4px;background:light-dark(#f8f7fa,#211e2b);color:light-dark(#6c6671,#b9b2c6);font:400 11px/1.3 \"DM Sans Variable\",sans-serif}"
+    },
+    {
+      "name": "Project card",
+      "kind": "card",
+      "refersTo": "project-card",
+      "description": "Readable project identity on a quiet surface.",
+      "html": "<article class=\"ds-card\"><h3><a href=\"#project\">Your hackathon project</a></h3><p>Organizer name</p><div class=\"ds-card-footer\">Submission deadline unconfirmed</div></article>",
+      "css": ".ds-card{padding:22px 22px 0;border:1px solid var(--border);border-radius:12px;background:var(--white);color:var(--ink);box-shadow:0 2px 3px #29204403;font:400 13px \"DM Sans Variable\",sans-serif}.ds-card h3{font:700 17px/1.4 \"Manrope Variable\",sans-serif}.ds-card a{color:inherit;text-decoration:none;overflow-wrap:anywhere}.ds-card a:hover{color:var(--accent)}.ds-card a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.ds-card p{color:var(--muted)}.ds-card-footer{margin:22px -22px 0;padding:11px 22px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}"
+    },
+    {
+      "name": "Project focus",
+      "kind": "custom",
+      "refersTo": "project-focus",
+      "description": "The strongest surface carries the next actionable project.",
+      "html": "<section class=\"ds-focus\" aria-label=\"Project focus\"><h2>Your hackathon project</h2><p>Add a submission date to plan your next step.</p><a href=\"#project\">Continue project</a></section>",
+      "css": ".ds-focus{padding:25px 28px;border-radius:14px;background:var(--focus-surface);color:var(--focus-ink);font:400 14px/1.5 \"DM Sans Variable\",sans-serif}.ds-focus h2{font:650 27px/1.3 \"Manrope Variable\",sans-serif;letter-spacing:-.6px}.ds-focus p{color:var(--focus-muted)}.ds-focus a{display:inline-block;color:var(--focus-ink);font-weight:600;text-underline-offset:4px}.ds-focus a:focus-visible{outline:2px solid var(--focus-ink);outline-offset:3px}"
+    },
+    {
+      "name": "Workspace search",
+      "kind": "input",
+      "refersTo": "workspace-search",
+      "description": "Header search with a shortcut hint and focus border.",
+      "html": "<label class=\"ds-search\"><input type=\"search\" aria-label=\"Search hackathons\" placeholder=\"Search hackathons\" /><kbd>⌘ K</kbd></label>",
+      "css": ".ds-search{display:flex;align-items:center;gap:9px;min-height:38px;padding:0 11px;border:1px solid var(--border);border-radius:8px;background:var(--canvas);color:var(--ink)}.ds-search:focus-within{border-color:var(--accent)}.ds-search input{min-width:0;flex:1;padding:9px 0;border:0;outline:none;background:transparent;color:inherit;font:400 13px \"DM Sans Variable\",sans-serif}.ds-search kbd{padding:3px 5px;border:1px solid var(--border);border-radius:4px;background:var(--white);font-size:11px}@media(max-width:700px){.ds-search input{font-size:16px}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The next actionable project",
+    "overview": "The workspace places real project work ahead of decoration. A deep-plum focus panel establishes a clear priority while the sidebar, header, and supporting panels stay quiet. Project cards and task rows carry readable names, dates, progress, and direct actions.\n\nThe approved direction is bolder and more distinctive, informed by the real Linear, Todoist, and Raycast interfaces documented in [ui-direction.md](ui-direction.md). Local fonts, the existing wordmark, and simple vector marks give Hacktrack its own identity. No reference artwork is shipped.",
+    "keyCharacteristics": [
+      "Deep-plum project focus with an actionable deadline and checklist progress.",
+      "Quiet neutral navigation and surfaces with violet actions.",
+      "Readable project cards and task rows that reflow on small screens.",
+      "Consistent light, dark, and system themes with visible keyboard focus."
+    ],
+    "rules": [
+      {
+        "name": "The Actionable Focus Rule",
+        "body": "Give the strongest surface to the next active project, its confirmed deadline, progress, and Continue project action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Type Rule",
+        "body": "Reflow content before reducing its text size; preserve full project names and mobile form inputs at (16px).",
+        "section": "typography"
+      },
+      {
+        "name": "The Quiet Chrome Rule",
+        "body": "Keep navigation and supporting panels visually quieter than the active project focus.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Keyboard Route Rule",
+        "body": "Keep search reachable with Cmd/Ctrl+K, navigable with arrow keys and Enter, and dismissible with Escape; retain visible focus throughout dialogs and navigation.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Use real workspace data, confirmed dates, and explicit missing-date prompts.",
+      "Reuse the shared project card, search, status, progress, and dialog primitives.",
+      "Keep keyboard focus, touch controls, reduced motion, and both color schemes working.",
+      "Preserve saved projects and readable mobile type when changing layouts."
+    ],
+    "donts": [
+      "Replace the next actionable project with a decorative welcome banner.",
+      "Shrink task text or form inputs to fit a narrow layout.",
+      "Imply that a discovery listing is currently open or that an unconfirmed date is a submission deadline.",
+      "Copy reference artwork or introduce a separate visual system for another view."
+    ]
+  }
+}

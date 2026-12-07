@@ -1,0 +1,184 @@
+import { safeUrl } from "./catalog.ts";
+
+export const DAY_MS = 86_400_000;
+export const REMINDER_OPTIONS = [0, 1, 2, 3, 7] as const;
+export type ReminderDays = (typeof REMINDER_OPTIONS)[number];
+export type SubmissionStatus = "not_submitted" | "submitted";
+export type Phase = "upcoming" | "live" | "ended";
+
+export interface Hackathon {
+  id: string;
+  name: string;
+  url: string;
+  /** ISO timestamp. Empty when the start is unknown. */
+  startAt: string;
+  /** ISO timestamp of the end or submission deadline. */
+  endAt: string;
+  status: SubmissionStatus;
+  remindEveryDays: ReminderDays;
+  notes: string;
+  /** "manual", or the catalog source id the hackathon came from. */
+  source: string;
+  createdAt: string;
+  updatedAt: string;
+  lastRemindedAt: string;
+}
+
+export interface PushSubscriptionRecord {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  label: string;
+  createdAt: string;
+}
+
+export interface Database {
+  version: 1;
+  hackathons: Hackathon[];
+  subscriptions: PushSubscriptionRecord[];
+  settings: { anthropicApiKey: string };
+}
+
+export const emptyDatabase = (): Database => ({
+  version: 1,
+  hackathons: [],
+  subscriptions: [],
+  settings: { anthropicApiKey: "" },
+});
+
+const time = (value: string) => (value ? Date.parse(value) : NaN);
+
+export function phase(h: Pick<Hackathon, "startAt" | "endAt">, now = Date.now()): Phase {
+  if (time(h.endAt) < now) return "ended";
+  if (Number.isFinite(time(h.startAt)) && time(h.startAt) > now) return "upcoming";
+  return "live";
+}
+
+export function msLeft(h: Pick<Hackathon, "endAt">, now = Date.now()) {
+  return time(h.endAt) - now;
+}
+
+export function timeLeftLabel(ms: number) {
+  if (ms <= 0) return "Ended";
+  const days = Math.floor(ms / DAY_MS);
+  const hours = Math.floor((ms % DAY_MS) / 3_600_000);
+  if (days === 0) return hours === 0 ? "Less than 1 hour left" : `${hours}h left`;
+  return `${days} day${days === 1 ? "" : "s"}${hours ? ` ${hours}h` : ""} left`;
+}
+
+export interface Summary {
+  total: number;
+  live: number;
+  upcoming: number;
+  submitted: number;
+  notSubmitted: number;
+  missed: number;
+}
+
+export function summarize(list: Hackathon[], now = Date.now()): Summary {
+  const out: Summary = { total: list.length, live: 0, upcoming: 0, submitted: 0, notSubmitted: 0, missed: 0 };
+  for (const h of list) {
+    const p = phase(h, now);
+    if (p === "live") out.live++;
+    if (p === "upcoming") out.upcoming++;
+    if (h.status === "submitted") out.submitted++;
+    else if (p === "ended") out.missed++;
+    else out.notSubmitted++;
+  }
+  return out;
+}
+
+/** Open hackathons first, by nearest deadline; ended ones last, most recent first. */
+export function sortByDeadline(list: Hackathon[], now = Date.now()) {
+  return [...list].sort((a, b) => {
+    const ea = phase(a, now) === "ended", eb = phase(b, now) === "ended";
+    if (ea !== eb) return ea ? 1 : -1;
+    return ea ? time(b.endAt) - time(a.endAt) : time(a.endAt) - time(b.endAt);
+  });
+}
+
+/**
+ * A reminder is due when the chosen interval has passed since the last one
+ * (or since the hackathon was added), and every day during the final 24 hours.
+ * The daily cron can run at any minute within its hour, so allow 3 hours of slack.
+ */
+export function reminderDue(h: Hackathon, now = Date.now()) {
+  if (h.status === "submitted" || h.remindEveryDays === 0) return false;
+  const left = msLeft(h, now);
+  if (!(left > 0)) return false;
+  const since = now - time(h.lastRemindedAt || h.createdAt);
+  const slack = 3 * 3_600_000;
+  if (left <= DAY_MS) return !h.lastRemindedAt || since >= DAY_MS - slack;
+  return since >= h.remindEveryDays * DAY_MS - slack;
+}
+
+export function reminderText(h: Hackathon, now = Date.now()) {
+  const p = phase(h, now);
+  const left = timeLeftLabel(msLeft(h, now));
+  return {
+    title: `${h.name}: ${left.toLowerCase()}`,
+    body:
+      p === "upcoming"
+        ? `Starts ${new Date(h.startAt).toUTCString().slice(0, 16)}. Not submitted yet.`
+        : "Not submitted yet. Open Hacktrack to mark it done.",
+  };
+}
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+const iso = (v: unknown) => {
+  const s = str(v, 64);
+  return s && Number.isFinite(Date.parse(s)) ? new Date(s).toISOString() : "";
+};
+
+export type HackathonInput = Pick<
+  Hackathon,
+  "name" | "url" | "startAt" | "endAt" | "status" | "remindEveryDays" | "notes" | "source"
+>;
+
+/** Validates a full or partial hackathon payload from a client. */
+export function parseHackathonInput(
+  body: unknown,
+  partial = false,
+): { ok: true; value: Partial<HackathonInput> } | { ok: false; error: string } {
+  if (!body || typeof body !== "object") return { ok: false, error: "Send a JSON object." };
+  const b = body as Record<string, unknown>;
+  const value: Partial<HackathonInput> = {};
+  const has = (k: string) => k in b && b[k] !== undefined;
+
+  if (!partial || has("url")) {
+    const url = str(b.url, 2000);
+    if (!safeUrl(url)) return { ok: false, error: "Enter a valid http(s) hackathon link." };
+    value.url = url;
+  }
+  if (!partial || has("name")) {
+    const name = str(b.name, 200);
+    if (!name) return { ok: false, error: "Enter the hackathon name." };
+    value.name = name;
+  }
+  if (!partial || has("endAt")) {
+    const endAt = iso(b.endAt);
+    if (!endAt) return { ok: false, error: "Enter when the hackathon ends." };
+    value.endAt = endAt;
+  }
+  if (!partial || has("startAt")) {
+    if (str(b.startAt, 64) && !iso(b.startAt)) return { ok: false, error: "The start date is not valid." };
+    value.startAt = iso(b.startAt);
+  }
+  if (value.startAt && value.endAt && Date.parse(value.startAt) > Date.parse(value.endAt))
+    return { ok: false, error: "The start must be before the end." };
+  if (!partial || has("status")) {
+    const status = b.status ?? "not_submitted";
+    if (status !== "submitted" && status !== "not_submitted") return { ok: false, error: "Unknown status." };
+    value.status = status;
+  }
+  if (!partial || has("remindEveryDays")) {
+    const days = Number(b.remindEveryDays ?? 0);
+    if (!REMINDER_OPTIONS.includes(days as ReminderDays)) return { ok: false, error: "Pick a reminder interval of 1, 2, 3 or 7 days, or off." };
+    value.remindEveryDays = days as ReminderDays;
+  }
+  if (!partial || has("notes")) value.notes = str(b.notes, 4000);
+  if (!partial || has("source")) value.source = str(b.source, 40) || "manual";
+  return { ok: true, value };
+}
+
+/** Request time for server components (rendered per request after `connection()`). */
+export const requestTime = () => Date.now();

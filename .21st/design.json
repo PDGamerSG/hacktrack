@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "project": {
+    "name": "hacktrack",
+    "productType": "Personal hackathon workspace",
+    "stack": ["nextjs", "react"]
+  },
+  "sources": {
+    "tokens": ["src/app/globals.css"],
+    "components": [
+      "src/components/ui.tsx",
+      "src/components/workspace-search.tsx",
+      "src/components/hackathon-card.tsx"
+    ],
+    "assets": [],
+    "instructions": ["AGENTS.md"]
+  },
+  "design": {
+    "colorMode": "light, dark, and system",
+    "colors": {
+      "--accent-fill": {
+        "value": "light-dark(#6946da, #7951c5)",
+        "source": "src/app/globals.css"
+      },
+      "--accent-fill-hover": {
+        "value": "light-dark(#5834c7, #6b44b8)",
+        "source": "src/app/globals.css"
+      },
+      "--accent": {
+        "value": "light-dark(#6341cc, #c5afff)",
+        "source": "src/app/globals.css"
+      },
+      "--accent-dark": {
+        "value": "light-dark(#4f2bb7, #ddceff)",
+        "source": "src/app/globals.css"
+      },
+      "--accent-soft": {
+        "value": "light-dark(#eee9fb, #302640)",
+        "source": "src/app/globals.css"
+      },
+      "--ink": {
+        "value": "light-dark(#262433, #f2eff8)",
+        "source": "src/app/globals.css"
+      },
+      "--muted": {
+        "value": "light-dark(#6c6878, #b9b2c6)",
+        "source": "src/app/globals.css"
+      },
+      "--subtle": {
+        "value": "light-dark(#a5a0af, #a79eb8)",
+        "source": "src/app/globals.css"
+      },
+      "--border": {
+        "value": "light-dark(#e5e5ed, #383140)",
+        "source": "src/app/globals.css"
+      },
+      "--canvas": {
+        "value": "light-dark(#f7f8fb, #131218)",
+        "source": "src/app/globals.css"
+      },
+      "--white": {
+        "value": "light-dark(#fff, #1d1b25)",
+        "source": "src/app/globals.css"
+      },
+      "--orange": {
+        "value": "light-dark(#e99751, #edb378)",
+        "source": "src/app/globals.css"
+      },
+      "--green": {
+        "value": "light-dark(#65a590, #8bcbb2)",
+        "source": "src/app/globals.css"
+      },
+      "--blue": {
+        "value": "light-dark(#6b9bcd, #9bbdea)",
+        "source": "src/app/globals.css"
+      },
+      "--focus-surface": {
+        "value": "light-dark(#30234e, #35264e)",
+        "source": "src/app/globals.css"
+      },
+      "--focus-ink": {
+        "value": "#fff",
+        "source": "src/app/globals.css"
+      },
+      "--focus-muted": {
+        "value": "#d8cbed",
+        "source": "src/app/globals.css"
+      }
+    },
+    "typography": {
+      "body": "DM Sans Variable, 14px; 15\u201316px mobile body and inputs",
+      "headings": "Manrope Variable, 17\u201334px"
+    },
+    "spacing": {},
+    "radius": {
+      "--radius": {
+        "value": "12px",
+        "source": "src/app/globals.css"
+      }
+    },
+    "shadows": {},
+    "motion": {},
+    "density": "comfortable"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [
+      "Use real workspace data and preserve saved projects",
+      "Support keyboard search, dialogs, touch, and reduced motion",
+      "Keep mobile form inputs at least 16px",
+      "Use semantic light-dark color tokens"
+    ],
+    "avoid": [
+      "Decorative welcome banners that hide the next task",
+      "Shrinking interface text to 9\u201310px to fit mobile"
+    ]
+  },
+  "decisions": [
+    {
+      "decision": "User selected a bolder, more distinctive application informed by real internet references.",
+      "source": "User instructions, 2026-11-15"
+    },
+    {
+      "decision": "Deep-plum next-project focus, quiet surrounding chrome, readable project cards, and keyboard search.",
+      "source": "docs/ui-direction.md"
+    },
+    {
+      "decision": "References: https://linear.app/features, https://todoist.com/features, https://www.raycast.com/",
+      "source": "Public product pages inspected in this session"
+    }
+  ],
+  "evidence": [
+    {
+      "fact": "design.colorMode:light,dark,system",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "design.tokens",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "project.instructions",
+      "source": "AGENTS.md"
+    },
+    {
+      "fact": "project.stack:nextjs",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-11-15T16:44:30.251Z"
+}

@@ -1,0 +1,6 @@
+.data
+.env*
+.claude
+.next
+node_modules
+tests

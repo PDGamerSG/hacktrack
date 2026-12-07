@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DAY_MS, parseHackathonInput, phase, reminderDue, sortByDeadline, summarize, timeLeftLabel, type Hackathon } from "../src/lib/model.ts";
+
+const now = Date.parse("2026-12-01T12:00:00Z");
+const iso = (offsetDays: number) => new Date(now + offsetDays * DAY_MS).toISOString();
+const make = (over: Partial<Hackathon>): Hackathon => ({
+  id: "x", name: "Test", url: "https://x.devpost.com", startAt: iso(-1), endAt: iso(10),
+  status: "not_submitted", remindEveryDays: 3, notes: "", source: "manual",
+  createdAt: iso(-1), updatedAt: iso(-1), lastRemindedAt: "", ...over,
+});
+
+test("phase", () => {
+  assert.equal(phase(make({}), now), "live");
+  assert.equal(phase(make({ startAt: iso(2) }), now), "upcoming");
+  assert.equal(phase(make({ endAt: iso(-0.1) }), now), "ended");
+  assert.equal(phase(make({ startAt: "" }), now), "live");
+});
+
+test("time left label", () => {
+  assert.equal(timeLeftLabel(2 * DAY_MS + 5 * 3_600_000), "2 days 5h left");
+  assert.equal(timeLeftLabel(1 * DAY_MS), "1 day left");
+  assert.equal(timeLeftLabel(3 * 3_600_000), "3h left");
+  assert.equal(timeLeftLabel(-1), "Ended");
+});
+
+test("summary counts ongoing, submitted, not submitted, missed", () => {
+  const s = summarize([
+    make({ id: "a" }),
+    make({ id: "b", status: "submitted" }),
+    make({ id: "c", startAt: iso(3), endAt: iso(9) }),
+    make({ id: "d", endAt: iso(-2) }),
+  ], now);
+  assert.deepEqual(s, { total: 4, live: 2, upcoming: 1, submitted: 1, notSubmitted: 2, missed: 1 });
+});
+
+test("sort puts nearest open deadline first, ended last", () => {
+  const out = sortByDeadline([make({ id: "far", endAt: iso(20) }), make({ id: "ended", endAt: iso(-1) }), make({ id: "near", endAt: iso(2) })], now);
+  assert.deepEqual(out.map((h) => h.id), ["near", "far", "ended"]);
+});
+
+test("reminders follow the chosen interval", () => {
+  assert.equal(reminderDue(make({ createdAt: iso(-1) }), now), false, "3-day interval, added 1 day ago");
+  assert.equal(reminderDue(make({ createdAt: iso(-3) }), now), true, "3 days passed");
+  assert.equal(reminderDue(make({ remindEveryDays: 7, lastRemindedAt: iso(-6.95) }), now), true, "cron jitter allowed");
+  assert.equal(reminderDue(make({ remindEveryDays: 7, lastRemindedAt: iso(-5) }), now), false);
+  assert.equal(reminderDue(make({ remindEveryDays: 1, lastRemindedAt: iso(-1) }), now), true);
+  assert.equal(reminderDue(make({ status: "submitted", createdAt: iso(-9) }), now), false);
+  assert.equal(reminderDue(make({ remindEveryDays: 0, createdAt: iso(-9) }), now), false);
+  assert.equal(reminderDue(make({ endAt: iso(-1), createdAt: iso(-9) }), now), false);
+});
+
+test("daily reminder in the final 24 hours", () => {
+  assert.equal(reminderDue(make({ remindEveryDays: 7, endAt: iso(0.5), lastRemindedAt: iso(-1) }), now), true);
+  assert.equal(reminderDue(make({ remindEveryDays: 7, endAt: iso(0.5), lastRemindedAt: iso(-0.2) }), now), false);
+});
+
+test("input validation", () => {
+  const ok = parseHackathonInput({ url: "https://a.devpost.com", name: " A ", endAt: iso(5), startAt: "", remindEveryDays: 2 });
+  assert.ok(ok.ok);
+  if (ok.ok) assert.equal(ok.value.name, "A");
+  assert.equal(parseHackathonInput({ url: "javascript:alert(1)", name: "A", endAt: iso(5) }).ok, false);
+  assert.equal(parseHackathonInput({ url: "https://a.com", name: "A", endAt: "" }).ok, false);
+  assert.equal(parseHackathonInput({ url: "https://a.com", name: "A", endAt: iso(5), remindEveryDays: 5 }).ok, false);
+  assert.equal(parseHackathonInput({ url: "https://a.com", name: "A", startAt: iso(6), endAt: iso(5) }).ok, false);
+  const partial = parseHackathonInput({ status: "submitted" }, true);
+  assert.ok(partial.ok);
+  if (partial.ok) assert.deepEqual(partial.value, { status: "submitted" });
+});
