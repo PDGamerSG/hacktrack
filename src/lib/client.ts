@@ -56,3 +56,58 @@ export function formatDate(iso: string, withTime = true) {
     ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
   });
 }
+
+const MAX_IMAGE_SIDE = 1600;
+const UPLOAD_LIMIT = 3 * 1024 * 1024;
+const KEEP_AS_IS = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+/**
+ * Shrinks a picture in the browser before upload: at most 1600 px on the long side, WebP
+ * (JPEG where the browser cannot write WebP). Keeps the original when that is already smaller.
+ */
+export async function shrinkImage(file: File): Promise<Blob> {
+  if (file.type === "image/gif" && file.size <= UPLOAD_LIMIT) return file; // Keeps the animation.
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new Error("This browser cannot read that image. Use a PNG, JPEG or WebP picture.");
+  }
+  const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser cannot prepare the image.");
+  const encode = (type: string, background?: string) => {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    if (background) {
+      context.fillStyle = background;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+  };
+  let blob = await encode("image/webp");
+  // Safari writes PNG when asked for WebP. JPEG has no transparency, so paint white behind it.
+  if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg", "#ffffff");
+  bitmap.close();
+  if (scale === 1 && KEEP_AS_IS.includes(file.type) && (!blob || file.size <= blob.size)) blob = file;
+  if (!blob) throw new Error("This browser cannot prepare the image.");
+  if (blob.size > UPLOAD_LIMIT) throw new Error("The image is still too large after shrinking. Use a smaller one.");
+  return blob;
+}
+
+/** Uploads a picture for a hackathon's notes and returns its id. */
+export async function uploadImage(blob: Blob) {
+  const response = await fetch("/api/images", {
+    method: "POST",
+    headers: { "Content-Type": blob.type || "application/octet-stream" },
+    body: blob,
+  });
+  const data = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  if (response.status === 401) window.location.href = "/login";
+  if (!response.ok || !data.id) throw new Error(data.error || `Image upload failed (${response.status}).`);
+  return data.id;
+}

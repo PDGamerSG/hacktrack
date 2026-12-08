@@ -1,4 +1,5 @@
 import { safeUrl } from "./catalog.ts";
+import { isImageId } from "./images.ts";
 
 export const DAY_MS = 86_400_000;
 export const REMINDER_OPTIONS = [0, 1, 2, 3, 7] as const;
@@ -17,6 +18,8 @@ export interface Hackathon {
   status: SubmissionStatus;
   remindEveryDays: ReminderDays;
   notes: string;
+  /** Id of a picture attached to the notes, served at /api/images/<id>. Empty or missing when there is none. */
+  notesImage?: string;
   /** "manual", or the catalog source id the hackathon came from. */
   source: string;
   createdAt: string;
@@ -131,7 +134,7 @@ const iso = (v: unknown) => {
 
 export type HackathonInput = Pick<
   Hackathon,
-  "name" | "url" | "startAt" | "endAt" | "status" | "remindEveryDays" | "notes" | "source"
+  "name" | "url" | "startAt" | "endAt" | "status" | "remindEveryDays" | "notes" | "notesImage" | "source"
 >;
 
 /** Validates a full or partial hackathon payload from a client. */
@@ -176,6 +179,11 @@ export function parseHackathonInput(
     value.remindEveryDays = days as ReminderDays;
   }
   if (!partial || has("notes")) value.notes = str(b.notes, 4000);
+  if (!partial || has("notesImage")) {
+    const image = b.notesImage ?? "";
+    if (image !== "" && !isImageId(image)) return { ok: false, error: "The notes image is not valid. Add it again." };
+    value.notesImage = image as string;
+  }
   if (!partial || has("source")) value.source = str(b.source, 40) || "manual";
   return { ok: true, value };
 }

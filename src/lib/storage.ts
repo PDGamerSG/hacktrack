@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { BlobPreconditionFailedError, del, get, put } from "@vercel/blob";
 import { connectPostgres } from "./postgres.ts";
 
 /**
@@ -117,4 +117,20 @@ export async function updateDoc<T, R = void>(
     if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 300));
   }
   throw new Error("Could not save after several attempts. Try again.");
+}
+
+/** Writes a document that must not exist yet. */
+export async function createDoc<T>(name: string, data: T) {
+  if (!(await save(name, data, null, postgresConnection()))) throw new Error(`Document ${name} already exists.`);
+}
+
+export async function deleteDoc(name: string) {
+  const sql = postgresConnection();
+  if (sql) {
+    await sql`DELETE FROM hacktrack_documents WHERE environment = ${env} AND name = ${name}`;
+    return;
+  }
+  if (blobEnabled()) return del(blobPath(name));
+  if (process.env.VERCEL) throw new Error("Storage is not configured. Connect a Vercel Blob store to this project.");
+  await fs.rm(filePath(name), { force: true });
 }
