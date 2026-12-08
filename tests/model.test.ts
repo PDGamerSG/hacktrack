@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DAY_MS, parseHackathonInput, phase, reminderDue, sortByDeadline, summarize, timeLeftLabel, type Hackathon } from "../src/lib/model.ts";
+import { DAY_MS, nextDue, parseHackathonInput, phase, reminderDue, shortLeftLabel, sortByDeadline, summarize, timeLeftLabel, type Hackathon } from "../src/lib/model.ts";
 
 const now = Date.parse("2026-12-01T12:00:00Z");
 const iso = (offsetDays: number) => new Date(now + offsetDays * DAY_MS).toISOString();
@@ -85,4 +85,23 @@ test("notes image must be an image id or empty", () => {
   const untouched = parseHackathonInput({ notes: "x" }, true);
   assert.ok(untouched.ok);
   if (untouched.ok) assert.equal("notesImage" in untouched.value, false);
+});
+
+test("short time left label", () => {
+  assert.equal(shortLeftLabel(2 * DAY_MS + 5 * 3_600_000), "2d 5h");
+  assert.equal(shortLeftLabel(3 * DAY_MS), "3d");
+  assert.equal(shortLeftLabel(5 * 3_600_000), "5h");
+  assert.equal(shortLeftLabel(20 * 60_000), "<1h");
+  assert.equal(shortLeftLabel(0), "Ended");
+});
+
+test("next due skips submitted and ended hackathons", () => {
+  const list = [
+    make({ id: "ended", endAt: iso(-1) }),
+    make({ id: "done", endAt: iso(1), status: "submitted" }),
+    make({ id: "far", endAt: iso(9) }),
+    make({ id: "near", endAt: iso(2) }),
+  ];
+  assert.equal(nextDue(list, now)?.id, "near");
+  assert.equal(nextDue([make({ status: "submitted" })], now), undefined);
 });

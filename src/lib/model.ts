@@ -68,6 +68,20 @@ export function timeLeftLabel(ms: number) {
   return `${days} day${days === 1 ? "" : "s"}${hours ? ` ${hours}h` : ""} left`;
 }
 
+/** Short form for big countdown figures: "3d 2h", "5h", "<1h", "Ended". */
+export function shortLeftLabel(ms: number) {
+  if (ms <= 0) return "Ended";
+  const days = Math.floor(ms / DAY_MS);
+  const hours = Math.floor((ms % DAY_MS) / 3_600_000);
+  if (days === 0) return hours === 0 ? "<1h" : `${hours}h`;
+  return hours ? `${days}d ${hours}h` : `${days}d`;
+}
+
+/** The open, not yet submitted hackathon with the nearest deadline. */
+export function nextDue(list: Hackathon[], now = Date.now()) {
+  return sortByDeadline(list, now).find((h) => h.status !== "submitted" && phase(h, now) !== "ended");
+}
+
 export interface Summary {
   total: number;
   live: number;

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { api, formatDate, useMounted, useNow } from "@/lib/client";
-import { DAY_MS, msLeft, phase, sortByDeadline, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
+import { DAY_MS, msLeft, phase, shortLeftLabel, sortByDeadline, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
 import { sourceName } from "@/lib/catalog-sources";
 import { imageUrl } from "@/lib/images";
 import { HackathonForm } from "./hackathon-form";
@@ -40,7 +40,7 @@ export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { 
 
   return (
     <div className="timeline">
-      <div className="chips" role="tablist" aria-label="Filter hackathons">
+      <div className="chips scroll" role="tablist" aria-label="Filter hackathons">
         {filters.map((f) => (
           <button key={f.id} role="tab" aria-selected={filter === f.id} className={`chip ${filter === f.id ? "active" : ""}`} onClick={() => setFilter(f.id)}>
             {f.label}
@@ -81,7 +81,7 @@ function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: numbe
   const left = msLeft(h, now);
   const p = phase(h, now);
   const days = left / DAY_MS;
-  const width = p === "ended" ? 100 : Math.max(2, Math.min(100, (days / maxDays) * 100));
+  const width = Math.max(2, Math.min(100, (days / maxDays) * 100));
   const tone = h.status === "submitted" ? "done" : p === "ended" ? "missed" : days <= 2 ? "urgent" : days <= 7 ? "soon" : "later";
   const startsIn = p === "upcoming" ? timeLeftLabel(Date.parse(h.startAt) - now).replace(" left", "") : "";
 
@@ -125,8 +125,30 @@ function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: numbe
             {p === "ended" && h.status !== "submitted" && <span className="tag missed">Not submitted</span>}
           </span>
         </div>
+        <p className="row-left" aria-label={timeLeftLabel(left)} title={timeLeftLabel(left)}>
+          <strong>{shortLeftLabel(left)}</strong>
+          {left > 0 && <span>left</span>}
+        </p>
+      </div>
+
+      {p !== "ended" && (
+        <div className="track" title={mounted ? `Ends ${formatDate(h.endAt)}` : undefined}>
+          <div className="bar" style={{ width: `${width}%` }} />
+        </div>
+      )}
+
+      <div className="row-foot">
+        <div className="dates">
+          <span>{mounted ? `Start ${formatDate(h.startAt)}` : " "}</span>
+          <span>{mounted ? `Deadline ${formatDate(h.endAt)}` : ""}</span>
+        </div>
         <div className="row-actions">
-          <button className={`button small ${h.status === "submitted" ? "secondary" : "primary"}`} disabled={busy} onClick={() => patch({ status: h.status === "submitted" ? "not_submitted" : "submitted" })}>
+          <button
+            className={`button small ${h.status === "submitted" ? "success" : "outline"}`}
+            aria-pressed={h.status === "submitted"}
+            disabled={busy}
+            onClick={() => patch({ status: h.status === "submitted" ? "not_submitted" : "submitted" })}
+          >
             <Check size={14} /> {h.status === "submitted" ? "Submitted" : "Mark submitted"}
           </button>
           <select aria-label="Reminder interval" value={h.remindEveryDays} disabled={busy || h.status === "submitted"} onChange={(e) => patch({ remindEveryDays: Number(e.target.value) as ReminderDays })}>
@@ -136,20 +158,11 @@ function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: numbe
             <option value={7}>Every 7 days</option>
             <option value={0}>No reminders</option>
           </select>
-          <button className="icon-button" aria-label="Edit" onClick={() => setEditing((v) => !v)}><Pencil size={15} /></button>
-          <button className="icon-button" aria-label="Delete" onClick={remove} disabled={busy}><Trash2 size={15} /></button>
+          <button className="icon-button" aria-label="Edit" aria-expanded={editing} onClick={() => setEditing((v) => !v)}><Pencil size={15} /></button>
+          <button className="icon-button danger" aria-label="Delete" onClick={remove} disabled={busy}><Trash2 size={15} /></button>
         </div>
       </div>
 
-      <div className="track" title={mounted ? `Ends ${formatDate(h.endAt)}` : undefined}>
-        <div className="bar" style={{ width: `${width}%` }}>
-          <span className="bar-label">{timeLeftLabel(left)}</span>
-        </div>
-      </div>
-      <div className="dates">
-        <span>{mounted ? `Start ${formatDate(h.startAt)}` : " "}</span>
-        <span>{mounted ? `Deadline ${formatDate(h.endAt)}` : ""}</span>
-      </div>
       {h.notesImage && !editing && (
         <a className="row-image" href={imageUrl(h.notesImage)} target="_blank" rel="noreferrer" title="Open the notes image">
           {/* eslint-disable-next-line @next/next/no-img-element -- private API image */}
