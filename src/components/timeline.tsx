@@ -7,6 +7,7 @@ import { Check, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { api, formatDate, useMounted, useNow } from "@/lib/client";
 import { DAY_MS, msLeft, phase, sortByDeadline, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
 import { sourceName } from "@/lib/catalog-sources";
+import { imageUrl } from "@/lib/images";
 import { HackathonForm } from "./hackathon-form";
 
 type Filter = "open" | "live" | "not_submitted" | "submitted" | "ended" | "all";
@@ -149,6 +150,12 @@ function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: numbe
         <span>{mounted ? `Start ${formatDate(h.startAt)}` : " "}</span>
         <span>{mounted ? `Deadline ${formatDate(h.endAt)}` : ""}</span>
       </div>
+      {h.notesImage && !editing && (
+        <a className="row-image" href={imageUrl(h.notesImage)} target="_blank" rel="noreferrer" title="Open the notes image">
+          {/* eslint-disable-next-line @next/next/no-img-element -- private API image */}
+          <img src={imageUrl(h.notesImage)} alt={`Notes image for ${h.name}`} loading="lazy" />
+        </a>
+      )}
       {error && <p className="note error">{error}</p>}
       {editing && (
         <div className="edit">

@@ -67,3 +67,22 @@ test("input validation", () => {
   assert.ok(partial.ok);
   if (partial.ok) assert.deepEqual(partial.value, { status: "submitted" });
 });
+
+test("notes image must be an image id or empty", () => {
+  const base = { url: "https://a.devpost.com", name: "A", endAt: iso(5) };
+  const id = "0b6f1c1e-4f2a-4d8e-9c3b-2a1d5e6f7a8b";
+  const none = parseHackathonInput(base);
+  assert.ok(none.ok);
+  if (none.ok) assert.equal(none.value.notesImage, "");
+  const withImage = parseHackathonInput({ ...base, notesImage: id });
+  assert.ok(withImage.ok);
+  if (withImage.ok) assert.equal(withImage.value.notesImage, id);
+  assert.equal(parseHackathonInput({ ...base, notesImage: "../db" }).ok, false);
+  assert.equal(parseHackathonInput({ ...base, notesImage: 42 }).ok, false);
+  const cleared = parseHackathonInput({ notesImage: "" }, true);
+  assert.ok(cleared.ok);
+  if (cleared.ok) assert.deepEqual(cleared.value, { notesImage: "" });
+  const untouched = parseHackathonInput({ notes: "x" }, true);
+  assert.ok(untouched.ok);
+  if (untouched.ok) assert.equal("notesImage" in untouched.value, false);
+});

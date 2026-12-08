@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
-import { api, fromLocalInput, toLocalInput } from "@/lib/client";
+import { useEffect, useId, useRef, useState } from "react";
+import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
+import { api, fromLocalInput, shrinkImage, toLocalInput, uploadImage } from "@/lib/client";
+import { imageUrl } from "@/lib/images";
 import type { Hackathon, ReminderDays } from "@/lib/model";
 
 interface Props {
@@ -24,6 +25,9 @@ interface Enriched {
   warning: string;
 }
 
+/** The notes picture: one already saved, or one picked here and not uploaded yet. */
+type NotesImage = { kind: "saved"; id: string } | { kind: "new"; blob: Blob; preview: string } | null;
+
 const viaText = { catalog: "Filled from the saved listing.", claude: "Filled by Claude. Check the dates.", page: "Filled from the page.", none: "" };
 
 export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: Props) {
@@ -36,10 +40,14 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
   const [submitted, setSubmitted] = useState(existing?.status === "submitted");
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [source, setSource] = useState(existing?.source ?? "manual");
+  const [image, setImage] = useState<NotesImage>(existing?.notesImage ? { kind: "saved", id: existing.notesImage } : null);
+  const [preparing, setPreparing] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [filling, setFilling] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null);
   const autoFilled = useRef(false);
+  const formId = useId();
 
   async function autofill(link = url) {
     if (!/^https?:\/\/\S+\.\S+/.test(link.trim())) {
@@ -71,10 +79,43 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Free the preview's object URL when the picture changes or the form goes away.
+  useEffect(() => {
+    if (image?.kind !== "new") return;
+    return () => URL.revokeObjectURL(image.preview);
+  }, [image]);
+
+  async function pickImage(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage({ kind: "error", text: "Choose an image file." });
+      return;
+    }
+    setPreparing(true);
+    setMessage(null);
+    try {
+      const blob = await shrinkImage(file);
+      setImage({ kind: "new", blob, preview: URL.createObjectURL(blob) });
+    } catch (error) {
+      setMessage({ kind: "error", text: (error as Error).message });
+    } finally {
+      setPreparing(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
     setMessage(null);
+    let uploaded = "";
+    try {
+      if (image?.kind === "new") uploaded = await uploadImage(image.blob);
+    } catch (error) {
+      setMessage({ kind: "error", text: (error as Error).message });
+      setSaving(false);
+      return;
+    }
     const body = {
       url: url.trim(),
       name,
@@ -83,23 +124,29 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
       remindEveryDays: remind,
       status: submitted ? "submitted" : "not_submitted",
       notes,
+      notesImage: uploaded || (image?.kind === "saved" ? image.id : ""),
       source,
     };
     try {
       if (existing) await api(`/api/hackathons/${existing.id}`, { method: "PATCH", body });
       else await api("/api/hackathons", { body });
+      if (uploaded) setImage({ kind: "saved", id: uploaded });
       if (!existing) {
-        setUrl(""); setName(""); setStartAt(""); setEndAt(""); setNotes(""); setSubmitted(false); setSource("manual");
+        setUrl(""); setName(""); setStartAt(""); setEndAt(""); setNotes(""); setSubmitted(false); setSource("manual"); setImage(null);
         setMessage({ kind: "ok", text: `Added “${body.name}”. It is on the timeline.` });
       }
       router.refresh();
       onDone?.();
     } catch (error) {
+      // The upload is not attached to anything. Remove it; the picked picture stays for a retry.
+      if (uploaded) void api(`/api/images/${uploaded}`, { method: "DELETE" }).catch(() => {});
       setMessage({ kind: "error", text: (error as Error).message });
     } finally {
       setSaving(false);
     }
   }
+
+  const previewSrc = image?.kind === "new" ? image.preview : image ? imageUrl(image.id) : "";
 
   return (
     <form className="form" onSubmit={save}>
@@ -154,13 +201,51 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
         <span>Already submitted</span>
       </label>
 
-      <label className="field field-wide">
-        <span>Notes</span>
-        <textarea rows={3} maxLength={4000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Theme, prizes, team…" />
-      </label>
+      <div className="field field-wide">
+        <label htmlFor={`${formId}-notes`}>Notes</label>
+        <textarea
+          id={`${formId}-notes`}
+          rows={3}
+          maxLength={4000}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onPaste={(e) => {
+            const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
+            if (!file) return;
+            e.preventDefault();
+            void pickImage(file);
+          }}
+          placeholder="Theme, prizes, team…"
+        />
+        <div className="notes-image">
+          {previewSrc && (
+            <div className="image-preview">
+              <a href={previewSrc} target="_blank" rel="noreferrer" title="Open the full image">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local preview or private API image */}
+                <img src={previewSrc} alt="Image attached to the notes" />
+              </a>
+              <button type="button" className="icon-button remove-image" aria-label="Remove image" onClick={() => setImage(null)} disabled={saving}>
+                <X size={15} />
+              </button>
+            </div>
+          )}
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            hidden
+            onChange={(e) => void pickImage(e.target.files?.[0])}
+          />
+          <button type="button" className="button ghost small" onClick={() => fileInput.current?.click()} disabled={preparing || saving}>
+            {preparing ? <Loader2 className="spin" size={15} /> : <ImagePlus size={15} />}
+            {preparing ? "Preparing…" : image ? "Replace image" : "Add image"}
+          </button>
+          <small>{image?.kind === "new" ? `Uploads when you ${existing ? "save" : "add the hackathon"}.` : "PNG, JPEG, WebP or GIF. You can also paste an image into the notes."}</small>
+        </div>
+      </div>
 
       <div className="form-actions field-wide">
-        <button className="button primary" disabled={saving || filling}>
+        <button className="button primary" disabled={saving || filling || preparing}>
           {saving && <Loader2 className="spin" size={16} />}
           {existing ? "Save changes" : "Add hackathon"}
         </button>

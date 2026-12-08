@@ -6,7 +6,8 @@ import {
   type HackathonInput,
   type PushSubscriptionRecord,
 } from "./model.ts";
-import { readDoc, updateDoc } from "./storage.ts";
+import { imageDocName, type ImageType, type StoredImage } from "./images.ts";
+import { createDoc, deleteDoc, readDoc, updateDoc } from "./storage.ts";
 
 const DOC = "db";
 
@@ -66,20 +67,25 @@ export async function updateHackathon(id: string, patch: Partial<HackathonInput>
     if (startAt && Date.parse(startAt) > Date.parse(endAt))
       return { error: "The start must be before the end.", status: 400 } as const;
     const deadlineMoved = patch.endAt && patch.endAt !== h.endAt;
+    const oldImage = h.notesImage ?? "";
+    const removedImage = patch.notesImage !== undefined && patch.notesImage !== oldImage ? oldImage : "";
     Object.assign(h, patch, { updatedAt: new Date().toISOString() });
     if (deadlineMoved || patch.remindEveryDays !== undefined) h.lastRemindedAt = "";
-    return { hackathon: h } as const;
+    return { hackathon: h, removedImage } as const;
   });
+  // Delete after the write commits: `change` may run more than once.
+  if ("removedImage" in result && result.removedImage) await dropImage(result.removedImage);
   return result;
 }
 
 export async function deleteHackathon(id: string) {
-  const { result } = await writeDatabase((db) => {
-    const before = db.hackathons.length;
+  const { result: removed } = await writeDatabase((db) => {
+    const found = db.hackathons.find((h) => h.id === id);
     db.hackathons = db.hackathons.filter((h) => h.id !== id);
-    return before !== db.hackathons.length;
+    return found;
   });
-  return result;
+  if (removed?.notesImage) await dropImage(removed.notesImage);
+  return Boolean(removed);
 }
 
 export async function saveSubscription(sub: Omit<PushSubscriptionRecord, "createdAt">) {
@@ -95,4 +101,25 @@ export async function removeSubscriptions(endpoints: string[]) {
   await writeDatabase((db) => {
     db.subscriptions = db.subscriptions.filter((s) => !gone.has(s.endpoint));
   });
+}
+
+/** Pictures live in their own documents so the shared database stays small. */
+export async function saveImage(type: ImageType, bytes: Uint8Array) {
+  const id = crypto.randomUUID();
+  const image: StoredImage = { type, data: Buffer.from(bytes).toString("base64"), createdAt: new Date().toISOString() };
+  await createDoc(imageDocName(id), image);
+  return id;
+}
+
+export const readImage = (id: string) => readDoc<StoredImage | null>(imageDocName(id), () => null);
+
+export const deleteImage = (id: string) => deleteDoc(imageDocName(id));
+
+/** Cleanup after a committed change. A leftover picture is harmless, so a failure must not fail the request. */
+async function dropImage(id: string) {
+  await deleteImage(id).catch((error) => console.warn(`Could not delete image ${id}:`, error));
+}
+
+export async function imageInUse(id: string) {
+  return (await listHackathons()).some((h) => h.notesImage === id);
 }

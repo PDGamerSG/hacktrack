@@ -90,6 +90,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .url-row { display: flex; gap: 8px; }
 .url-row input { flex: 1; }
 .form-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.notes-image { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 400; }
+.image-preview { position: relative; flex-basis: 100%; display: flex; }
+.image-preview a { display: block; }
+.image-preview img {
+  display: block; max-width: min(100%, 260px); max-height: 180px; object-fit: contain;
+  border-radius: 9px; border: 1px solid var(--line); background: var(--bg);
+}
+.image-preview .remove-image {
+  position: absolute; top: 6px; left: 6px; width: 28px; height: 28px;
+  background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
 
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -159,6 +170,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .tone-done .bar { background: var(--done); }
 .tone-missed .bar { background: color-mix(in srgb, var(--urgent) 45%, var(--done)); }
 .dates { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; }
+.row-image { justify-self: start; display: block; }
+.row-image img {
+  display: block; height: 72px; max-width: 200px; object-fit: cover;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--bg);
+}
+.row-image:hover img { border-color: var(--accent); }
 .edit { border-top: 1px dashed var(--line); padding-top: 4px; }
 .empty { text-align: center; padding: 40px 0; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
 
