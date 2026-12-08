@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ExternalLink, Loader2, Plus, RefreshCw } from "lucide-react";
+import { Check, ExternalLink, Loader2, Plus, RefreshCw } from "lucide-react";
 import { api, formatDate, useMounted } from "@/lib/client";
 import { canonicalEventUrl } from "@/lib/catalog";
 import { sourceName } from "@/lib/catalog-sources";
@@ -114,7 +114,7 @@ export function FoundList({ items, trackedUrls, checkedAt, serverNow, baseline }
         Checked automatically every day. Last check: {mounted ? formatDate(checkedAt) : "…"}.
         {message && <> {message}</>}
       </p>
-      <div className="chips">
+      <div className="chips scroll">
         {["all", ...SOURCES].map((s) => (
           <button key={s} className={`chip ${source === s ? "active" : ""}`} onClick={() => setSource(s)}>
             {s === "all" ? "All" : sourceName(s)} <span className="count">{counts[s] ?? 0}</span>
@@ -144,13 +144,13 @@ export function FoundList({ items, trackedUrls, checkedAt, serverNow, baseline }
                 </div>
               </div>
               {done ? (
-                <span className="tag done">Tracking</span>
+                <span className="tag done"><Check size={12} aria-hidden /> Tracking</span>
               ) : item.end ? (
-                <button className="button small primary" onClick={() => track(item)} disabled={adding === item.id}>
+                <button className="button small outline" onClick={() => track(item)} disabled={adding === item.id}>
                   {adding === item.id ? <Loader2 className="spin" size={14} /> : <Plus size={14} />} Track
                 </button>
               ) : (
-                <Link className="button small secondary" href={`/?url=${encodeURIComponent(item.url)}`}>
+                <Link className="button small ghost" href={`/?url=${encodeURIComponent(item.url)}`}>
                   <Plus size={14} /> Add dates
                 </Link>
               )}
