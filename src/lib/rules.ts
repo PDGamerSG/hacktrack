@@ -1,5 +1,5 @@
 /** What a hackathon's rules ask for, its prize tracks, timing checkpoints and the submission checklist. */
-import { workStart } from "./checkins.ts";
+import { isTaken, workStart } from "./checkins.ts";
 import type { Hackathon } from "./model.ts";
 
 export interface Criterion {
@@ -92,10 +92,14 @@ export function checkpointTimes(h: Hackathon) {
   });
 }
 
-/** Checkpoints that have passed without a tick, and the next one coming up. */
+/**
+ * Checkpoints that have passed without a tick, and the next one coming up. Nothing counts as
+ * late on a hackathon the team has not taken on, or once it is submitted.
+ */
 export function checkpointStatus(h: Hackathon, now = Date.now()) {
   const list = checkpointTimes(h);
-  return { list, late: list.filter((c) => !c.mark && c.dueAt < now), next: list.find((c) => !c.mark && c.dueAt >= now) };
+  const watched = isTaken(h) && h.status !== "submitted";
+  return { list, late: watched ? list.filter((c) => !c.mark && c.dueAt < now) : [], next: list.find((c) => !c.mark && c.dueAt >= now) };
 }
 
 /**

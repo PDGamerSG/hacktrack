@@ -34,7 +34,19 @@ A Vercel cron job (`/api/cron/daily`, 03:30 UTC) refreshes the Found list and se
 
 With a Discord webhook saved in Settings, the same job posts a digest to the channel when something needs someone: missing check-ins, teams at risk, late checkpoints, deadlines within two days with open tickets, stale tickets and unpaid prizes. **Send test** in Settings posts it right away.
 
+With email set up (see below), the same job emails everyone on the team list who has an email address: deadlines 7, 2 and 1 days ahead, starts and registration closes within a day, missing check-ins and tickets due within a day. **Send a test email** in Settings sends it right away.
+
 On iPhone/iPad, add the site to the Home Screen first, then turn on notifications from the installed app.
+
+## Google Calendar
+
+Each hackathon becomes up to three events on one shared Google Calendar: the submission deadline (with alarms 1 day and 2 hours before), the event window, and the registration close. Adding, editing or deleting a hackathon updates the calendar right after it is saved; marking it submitted turns the deadline into a "Submitted" record without alarms. The daily job also re-syncs everything, which repairs any sync that failed. A Google service account writes the events, so nobody signs in.
+
+1. In [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
+2. Under IAM & Admin → Service accounts, create one (e.g. `hacktrack-calendar`), open it → Keys → Add key → JSON. Keep the downloaded file private.
+3. In Google Calendar, create a calendar (e.g. "Hacktrack"). In its settings → Share with specific people, add the service account's email with **Make changes to events**. Share it with the team the same way.
+4. Copy the **Calendar ID** from the calendar's settings (Integrate calendar).
+5. In Vercel, add `GOOGLE_CALENDAR_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` (the whole JSON file's contents) for Production, redeploy, then press **Sync calendar now** in Settings.
 
 ## Configuration
 
@@ -46,6 +58,10 @@ On iPhone/iPad, add the site to the Home Screen first, then turn on notification
 | `CRON_SECRET` | Authenticates Vercel Cron calls. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push keys (`npx web-push generate-vapid-keys`). |
 | `ANTHROPIC_API_KEY` | Optional. Claude key for auto-fill. A key saved in Settings takes priority. |
+| `GOOGLE_CALENDAR_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON` | Optional. Google Calendar sync (see above). |
+| `RESEND_API_KEY` | Optional. Turns on reminder emails. Install Resend from the Vercel Marketplace, or create a key at resend.com. |
+| `EMAIL_FROM` | Optional. Sender, e.g. `Hacktrack <reminders@your-domain>`, on a domain verified in Resend. Without it, Resend's test sender is used, which only delivers to the Resend account's own address. |
+| `APP_URL` | Optional. Site address used in email and calendar links. Defaults to the Vercel production domain. |
 
 Change the password:
 
@@ -55,7 +71,7 @@ vercel env add SITE_PASSWORD production --sensitive
 vercel --prod
 ```
 
-`GET /api/health` reports whether storage, password and push are configured, without any data.
+`GET /api/health` reports whether storage, password, push, calendar and email are configured, without any data.
 
 ## Import existing data
 

@@ -61,7 +61,11 @@ export function CheckinPanel({ h, busy, run, serverNow }: { h: Hackathon; busy: 
           <Activity size={18} aria-hidden /> Check-ins
         </h2>
         <p className="muted small">
-          {c.state === "not_needed" ? "Not needed now" : mounted && c.last ? `Last ${ago(now - Date.parse(c.last.at))} ago · every ${c.cadence} h` : `Every ${c.cadence} h while it runs`}
+          {c.state === "not_needed"
+            ? "Not needed now"
+            : c.state === "optional"
+              ? "Not expected until a captain is picked"
+              : mounted && c.last ? `Last ${ago(now - Date.parse(c.last.at))} ago · every ${c.cadence} h` : `Every ${c.cadence} h while it runs`}
           {" "}
           <CheckinBadge h={h} now={now} mounted={mounted} />
         </p>

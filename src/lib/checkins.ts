@@ -39,17 +39,26 @@ export function cadenceHours(h: Pick<Hackathon, "startAt" | "endAt" | "createdAt
   return length > 7 * DAY_MS ? 72 : 24;
 }
 
-export type CheckinState = "not_needed" | "ok" | "due" | "missing";
+export type CheckinState = "not_needed" | "optional" | "ok" | "due" | "missing";
 
 /**
- * Whether a check-in is expected. Only live, unsubmitted hackathons need them. "due" once a
- * cadence has passed since the last one (or the start); "missing" after one and a half.
+ * The team has taken this hackathon on: it has a captain, a check-in or a ticked checkpoint.
+ * Hackathons only being watched get no check-in or checkpoint warnings.
+ */
+export const isTaken = (h: Pick<Hackathon, "captain" | "checkins" | "checkpoints">) =>
+  Boolean(h.captain) || (h.checkins?.length ?? 0) > 0 || Object.keys(h.checkpoints ?? {}).length > 0;
+
+/**
+ * Whether a check-in is expected. Only live, unsubmitted hackathons the team has taken on need
+ * them ("optional" on others: one can be posted, none is asked for). "due" once a cadence has
+ * passed since the last one (or the start); "missing" after one and a half.
  */
 export function checkinState(h: Hackathon, now = Date.now()): { state: CheckinState; last?: Checkin; cadence: number; since: number } {
   const last = h.checkins?.at(-1);
   const cadence = cadenceHours(h);
   const since = now - (last ? time(last.at) : workStart(h));
   if (phase(h, now) !== "live" || h.status === "submitted") return { state: "not_needed", last, cadence, since };
+  if (!isTaken(h)) return { state: "optional", last, cadence, since };
   const state = since >= cadence * 1.5 * HOUR ? "missing" : since >= cadence * HOUR ? "due" : "ok";
   return { state, last, cadence, since };
 }

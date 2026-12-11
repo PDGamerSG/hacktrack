@@ -357,9 +357,20 @@ export async function addMember(name: string) {
 
 /** Renames a person everywhere they are named: tickets, steps, captain, tracks, submitter, payout. */
 export async function renameMember(memberId: string, name: string) {
+  return updateMember(memberId, { name });
+}
+
+/** Changes a person's name (everywhere it appears) or reminder email. */
+export async function updateMember(memberId: string, patch: { name?: string; email?: string }) {
   const { result } = await writeDatabase((db) => {
     const member = db.team.find((m) => m.id === memberId);
     if (!member) return fail("That person is not on the team any more.", 404);
+    if (patch.email !== undefined) {
+      if (patch.email) member.email = patch.email;
+      else delete member.email;
+    }
+    if (patch.name === undefined || patch.name === member.name) return { member };
+    const name = patch.name;
     if (db.team.some((m) => m.id !== memberId && sameName(m.name, name))) return fail(`${name} is already on the team.`, 409);
     const old = member.name;
     const swap = (v: string | undefined) => (v && sameName(v, old) ? name : v);
