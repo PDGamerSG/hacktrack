@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarRange, Plus, Radar, Settings } from "lucide-react";
+import { CalendarRange, ClipboardList, Plus, Radar, Settings } from "lucide-react";
+import { MeSelect } from "./team";
 
 const links = [
   { href: "/", label: "Add", icon: Plus },
   { href: "/timeline", label: "Timeline", icon: CalendarRange },
+  { href: "/tasks", label: "Tasks", icon: ClipboardList },
   { href: "/found", label: "Found", icon: Radar },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -27,6 +29,7 @@ export function Nav() {
           </Link>
         ))}
       </nav>
+      <MeSelect />
     </header>
   );
 }

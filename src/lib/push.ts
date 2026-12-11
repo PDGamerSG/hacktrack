@@ -1,5 +1,7 @@
 import { sendNotification, WebPushError } from "web-push";
-import { readDatabase, removeSubscriptions, writeDatabase } from "./db.ts";
+import { markPayoutReminded, readDatabase, removeSubscriptions, writeDatabase } from "./db.ts";
+import { checkinState } from "./checkins.ts";
+import { digestLines, payoutReminders, sendDiscord } from "./digest.ts";
 import type { CatalogEvent } from "./catalog.ts";
 import { reminderDue, reminderText, type PushSubscriptionRecord } from "./model.ts";
 import { sourceName } from "./catalog-sources.ts";
@@ -69,7 +71,30 @@ export async function sendDueReminders(newEvents: CatalogEvent[] = []) {
     });
   }
 
+  // A missing check-in: the captain (or anyone) should post one.
+  for (const h of db.hackathons) {
+    if (checkinState(h, now).state !== "missing") continue;
+    messages.push({ title: `${h.name}: check-in missing`, body: `No update for a while.${h.captain ? ` ${h.captain}, how is it going?` : " How is it going?"}`, url: `/hackathons/${h.id}`, tag: `checkin-${h.id}` });
+  }
+  const payouts = payoutReminders(db, now);
+  for (const [id, day] of payouts) {
+    const h = db.hackathons.find((x) => x.id === id)!;
+    messages.push({ title: `${h.name}: prize not paid yet`, body: `${day} days since it was announced. Chase the organizers${h.payout?.representative ? `, ${h.payout.representative}` : ""}.`, url: `/hackathons/${id}`, tag: `payout-${id}` });
+  }
+
+  let discord = "off";
+  if (db.settings.discordWebhook) {
+    const lines = digestLines(db, now);
+    try {
+      if (lines.length) await sendDiscord(db.settings.discordWebhook, `**Hacktrack daily**\n${lines.join("\n")}`);
+      discord = lines.length ? "sent" : "nothing to say";
+    } catch (error) {
+      discord = error instanceof Error ? error.message : "failed";
+    }
+  }
+
   const result = await broadcast(messages, db.subscriptions);
+  await markPayoutReminded(payouts);
   if (due.length) {
     const ids = new Set(due.map((h) => h.id));
     const stamp = new Date(now).toISOString();
@@ -77,5 +102,5 @@ export async function sendDueReminders(newEvents: CatalogEvent[] = []) {
       for (const h of d.hackathons) if (ids.has(h.id)) h.lastRemindedAt = stamp;
     });
   }
-  return { reminders: due.length, newEvents: newEvents.length, ...result };
+  return { reminders: due.length, newEvents: newEvents.length, payouts: payouts.size, discord, ...result };
 }

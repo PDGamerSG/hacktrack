@@ -12,6 +12,12 @@ export function sitePassword() {
   return process.env.SITE_PASSWORD ?? "";
 }
 
+/**
+ * The password gate is on only when SITE_PASSWORD is set. Without it, anyone who
+ * can reach the site can see and edit the list (fine locally; set it before sharing a deploy).
+ */
+export const passwordRequired = () => Boolean(sitePassword());
+
 export function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
   let diff = 0;

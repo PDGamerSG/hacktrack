@@ -12,7 +12,7 @@ export async function GET() {
     storage = false;
   }
   return NextResponse.json({
-    ok: storage && Boolean(process.env.SITE_PASSWORD),
+    ok: storage,
     storage,
     passwordSet: Boolean(process.env.SITE_PASSWORD),
     push: pushConfigured(),

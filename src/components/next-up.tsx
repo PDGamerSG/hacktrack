@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Check, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, ListChecks, Loader2 } from "lucide-react";
 import { api, formatDate, useMounted, useNow } from "@/lib/client";
+import { stepProgress } from "@/lib/workflow";
 import { DAY_MS, msLeft, nextDue, phase, registrationLeft, shortLeftLabel, startsInLabel, timeLeftLabel, type Hackathon } from "@/lib/model";
 
 /** The focus panel on the Add page: the nearest deadline that still needs a submission. */
@@ -72,6 +73,9 @@ export function NextUp({ hackathons, serverNow }: { hackathons: Hackathon[]; ser
         <button className="button on-focus-primary" onClick={markSubmitted} disabled={busy}>
           {busy ? <Loader2 className="spin" size={16} /> : <Check size={16} />} Mark submitted
         </button>
+        <Link className="button on-focus" href={`/hackathons/${next.id}`}>
+          <ListChecks size={16} aria-hidden /> {stepsLabel(next)}
+        </Link>
         <Link className="button on-focus" href="/timeline">
           Open timeline <ArrowRight size={16} aria-hidden />
         </Link>
@@ -79,4 +83,9 @@ export function NextUp({ hackathons, serverNow }: { hackathons: Hackathon[]; ser
       {error && <p className="note error">{error}</p>}
     </section>
   );
+}
+
+function stepsLabel(h: Hackathon) {
+  const { done, total } = stepProgress(h.steps);
+  return total ? `Steps ${done}/${total}` : "Plan the work";
 }

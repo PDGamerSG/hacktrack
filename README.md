@@ -1,15 +1,26 @@
 # Hacktrack
 
-A shared, password-protected hackathon tracker built with Next.js 16.
+A shared hackathon tracker built with Next.js 16. A site password is optional.
 
 ## What it does
 
 - **Add** (`/`): paste a hackathon link, set when it starts and ends, pick a reminder interval. Auto-fill reads the link: first from the saved Devpost/WeMakeDevs/… listings, then from the page itself, and with a Claude API key, Claude reads the page and fills the name, start, deadline and a short summary. The page also shows how many hackathons are ongoing, submitted, not submitted and missed.
 - **Timeline** (`/timeline`): one bar per hackathon, stacked with the nearest deadline first. Each bar's length is the time left. Mark submitted, change the reminder interval, edit or delete from each row.
+- **Team and "You are"**: the team list lives in Settings. Each person picks their own name from it under **You are** in the top bar; every change they make then carries that name. Assignees, step owners, captains and prize-track owners are picked from the same list. Renaming someone renames them everywhere. It is not a login: anyone can pick any name.
+- **Hackathon page** (`/hackathons/<id>`): opened from **Steps & tickets** on a timeline card.
+  - **Captain**: one person who answers for the hackathon's check-ins and submission.
+  - **Check-ins**: while it runs, a short update: on track, at risk or off track, what is blocking, and what help is needed. One is expected every 24 hours (every 72 hours for events longer than a week). The page and the timeline show **Check-in due** after one interval and **Update missing** after one and a half.
+  - **Submission plan**: where the submission is (not started, draft saved, submitted, approved and visible, final check done), kept in step with **Mark submitted**; a flag for a placeholder video; five checkpoints placed across the event window (idea locked, one path working end to end, write-up started, early draft submitted, demo video two hours before the end); the rules (judging criteria with weights and where the project shows each one, who can enter, earlier-work policy, video limit, how many prize tracks are allowed, whose account submits); and prizes and sponsor tracks with the ones the team goes for, an owner each, a warning over the allowed count, and **Make tickets** for a track's requirements. **Read the rules** (with a Claude API key) fills empty fields and missing tracks from the hackathon page. **Add submission checklist** adds the usual disqualifying mistakes to the Submission stage, drawn from the rules and tracks.
+  - **Workflow**: steps in four stages (Planning, Design, Build, Submission), each with an optional owner. Start from 12 suggested steps or add your own, tick them off, rename or delete them. Drag a step by its handle to reorder it or move it to another stage; the pencil can also move it.
+  - **Tickets**: the project's to-do items, on a board with To do, In progress and Done. A ticket has a title, optional details, priority, due date and an assignee; leave the assignee empty and anyone can take it. **Take it** and **Let go** use the name picked under "You are". Tickets are numbered #1, #2, … per hackathon, and a number is never reused. Open tickets have Reddit-style up and down arrows, one vote per device: a net score of +3 moves a ticket up one priority level (Low → Normal → High) and −3 moves it down, then its votes start again. Within a priority, overdue and nearly due tickets come first, then higher scores. Voters are named on the ticket. Setting the priority by hand clears the votes. A ticket in progress with no change for 24 hours (48 hours on events longer than a week) is marked **Stale**.
+  - **Links**: grouped as code repositories, posts, submission documents and other. The type is guessed from the address (GitHub is a repository, LinkedIn a post, Google Docs a document); the address, type and name can be edited later. **Check links** opens each one without signing in, as a judge would, and marks private, missing or broken ones.
+  - **Results and retro** (after the deadline or once submitted): the result (waiting, no prize, finalist, won) with placement and prize; for a win, the prize money: who receives and splits it, how far the claim got (announced, claim email, forms sent, paid) with dates, and each person's share and whether it was passed on. Status only: no bank, tax or card details. A retro (what went well, what to change) with up to three action items, each with a person and a date; they become tickets and show on the other hackathons' pages until done.
+  - **Activity**: who changed what and when, with old and new values. A deleted step, ticket, link, check-in or prize track can be put back from here.
+- **Tasks** (`/tasks`): everything still to do across hackathons, grouped by hackathon. Filter by hackathon, by person (everyone, nobody yet, me, or a name) and by status; workflow steps left can be shown or hidden. The filters stay in the address, so a filtered view can be shared as a link. **Who has what** shows each person's tickets in progress (more than 3 at once is flagged) and hackathons of theirs whose deadlines fall within 48 hours of each other.
 - **Found** (`/found`): open hackathons found automatically on WeMakeDevs, Devpost, Devfolio, Unstop, MLH, ETHGlobal and All Hackathons. New ones are marked; Track adds one to the timeline.
-- **Settings** (`/settings`): turn on push notifications per device, save a Claude API key, sign out.
+- **Settings** (`/settings`): the team list, a Discord webhook for the daily digest, push notifications per device, a Claude API key, sign out.
 
-Everyone who signs in with the shared password sees and edits the same list.
+Everyone who opens the site (and signs in, when a password is set) sees and edits the same list, steps, tickets and links. The name each device picks is not a login: anyone can pick any name.
 
 ## Reminders
 
@@ -17,7 +28,11 @@ A Vercel cron job (`/api/cron/daily`, 03:30 UTC) refreshes the Found list and se
 
 - every 1, 2, 3 or 7 days per hackathon (or off), until it is marked submitted;
 - daily during the last 24 hours before the deadline;
-- once when new hackathons appear on the source sites.
+- once when new hackathons appear on the source sites;
+- when a running hackathon's check-in is missing;
+- 14, 30 and 60 days after a prize was announced, until it is marked paid.
+
+With a Discord webhook saved in Settings, the same job posts a digest to the channel when something needs someone: missing check-ins, teams at risk, late checkpoints, deadlines within two days with open tickets, stale tickets and unpaid prizes. **Send test** in Settings posts it right away.
 
 On iPhone/iPad, add the site to the Home Screen first, then turn on notifications from the installed app.
 
@@ -25,7 +40,7 @@ On iPhone/iPad, add the site to the Home Screen first, then turn on notification
 
 | Variable | Purpose |
 | --- | --- |
-| `SITE_PASSWORD` | Shared password for the site. Changing it signs everyone out. |
+| `SITE_PASSWORD` | Optional shared password for the site. Changing it signs everyone out. When unset, there is no sign-in and anyone who can reach the site can see and edit everything. |
 | `DATABASE_URL` | Pooled Neon Postgres connection URL. Required for Vercel production. |
 | `BLOB_READ_WRITE_TOKEN` | Private Vercel Blob credentials for importing legacy data and for environments without a Postgres URL. |
 | `CRON_SECRET` | Authenticates Vercel Cron calls. |
@@ -66,8 +81,18 @@ npm run lint && npm run typecheck && npm run build
 
 ## Code
 
-- `src/proxy.ts`: password gate for every page and API except login, cron, health and static files.
+- `src/proxy.ts`: password gate for every page and API except login, cron, health and static files. Off when `SITE_PASSWORD` is unset.
 - `src/lib/model.ts`: hackathon type, validation, phases, counts and reminder timing.
+- `src/lib/workflow.ts`: workflow steps, stages, starter steps, saved links and link type guessing.
+- `src/lib/tickets.ts`: tickets, statuses, priorities, votes, sorting (priority, urgency, votes), staleness and counts.
+- `src/lib/team.ts`, `src/lib/actor.ts`, `src/components/team.tsx`: the team list, the "You are" picker and who sent a request (`x-hacktrack-member` and `x-hacktrack-device` headers).
+- `src/lib/history.ts`: change history per hackathon (one `history-<id>` document each), diffing and grouping.
+- `src/lib/checkins.ts`, `src/lib/rules.ts`, `src/lib/results.ts`, `src/lib/load.ts`: check-ins, rules, checkpoints and prize tracks, results and payouts, and workload.
+- `src/lib/digest.ts`, `src/lib/link-check.ts`, `src/lib/rules-extract.ts`: the Discord digest, the link check and reading the rules with Claude.
+- `src/components/workspace.tsx`, `src/app/(app)/hackathons/[id]/page.tsx`: the hackathon page.
+- `src/components/tickets.tsx`: ticket card and ticket form.
+- `src/components/checkins-panel.tsx`, `plan-panel.tsx`, `results-panel.tsx`, `activity-panel.tsx`, `link-health.tsx`, `team-settings.tsx`: the hackathon page's panels and the Settings team and Discord cards.
+- `src/components/tasks-view.tsx`, `src/app/(app)/tasks/page.tsx`: the Tasks page.
 - `src/lib/storage.ts`, `src/lib/db.ts`: shared JSON documents in Postgres with revision-checked writes.
 - `src/lib/enrich.ts`: link auto-fill (saved listings, page metadata, Claude).
 - `src/lib/discovery.ts`, `src/lib/catalog*.ts`, `src/lib/wemakedevs.ts`: source scrapers and the Found list.

@@ -16,7 +16,7 @@ export interface EnrichResult {
   warning: string;
 }
 
-const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[?::1\]?|\[?f[cd])/i;
+export const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[?::1\]?|\[?f[cd])/i;
 
 const toIso = (value: string) => {
   if (!value) return "";
@@ -53,7 +53,7 @@ export function matchCatalog(url: string, events: CatalogEvent[]) {
   );
 }
 
-interface PageInfo {
+export interface PageInfo {
   title: string;
   description: string;
   startDate: string;
@@ -61,7 +61,7 @@ interface PageInfo {
   text: string;
 }
 
-async function readPage(url: string): Promise<PageInfo> {
+export async function readPage(url: string): Promise<PageInfo> {
   const host = new URL(url).hostname;
   if (PRIVATE_HOST.test(host)) throw new Error("Private network addresses are not allowed.");
   const response = await fetch(url, {
