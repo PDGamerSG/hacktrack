@@ -1,5 +1,6 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { updateFields, type FieldsPatch } from "@/lib/db";
+import { syncHackathon, syncQuietly } from "@/lib/gcal";
 import { badRequest, respond } from "@/lib/respond";
 import { parseOutcome, parsePayout, parseRetro } from "@/lib/results";
 import { parseRulesInput, SUBMISSION_STAGES } from "@/lib/rules";
@@ -46,5 +47,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     patch.retro = parsed.value;
   }
   if (!Object.keys(patch).length) return badRequest("Nothing to change.");
-  return respond(await updateFields(id, patch));
+  const result = await updateFields(id, patch);
+  // The deadline event shows whether it was submitted.
+  if ("hackathon" in result && patch.submission !== undefined) after(() => syncQuietly(() => syncHackathon(result.hackathon)));
+  return respond(result);
 }

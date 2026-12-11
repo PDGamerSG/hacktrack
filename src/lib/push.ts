@@ -2,6 +2,8 @@ import { sendNotification, WebPushError } from "web-push";
 import { markPayoutReminded, readDatabase, removeSubscriptions, writeDatabase } from "./db.ts";
 import { checkinState } from "./checkins.ts";
 import { digestLines, payoutReminders, sendDiscord } from "./digest.ts";
+import { sendReminderEmails } from "./email.ts";
+import { syncAll } from "./gcal.ts";
 import type { CatalogEvent } from "./catalog.ts";
 import { reminderDue, reminderText, type PushSubscriptionRecord } from "./model.ts";
 import { sourceName } from "./catalog-sources.ts";
@@ -93,6 +95,11 @@ export async function sendDueReminders(newEvents: CatalogEvent[] = []) {
     }
   }
 
+  const base = (process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "")).replace(/\/$/, "");
+  const email = await sendReminderEmails(db.hackathons, db.team, now, base);
+  // Repairs the calendar once a day: catches edits whose sync failed, and keeps "submitted" current.
+  const calendar = await syncAll(db.hackathons).catch((error: Error) => ({ synced: 0, failed: 1, errors: [error.message] }));
+
   const result = await broadcast(messages, db.subscriptions);
   await markPayoutReminded(payouts);
   if (due.length) {
@@ -102,5 +109,5 @@ export async function sendDueReminders(newEvents: CatalogEvent[] = []) {
       for (const h of d.hackathons) if (ids.has(h.id)) h.lastRemindedAt = stamp;
     });
   }
-  return { reminders: due.length, newEvents: newEvents.length, payouts: payouts.size, discord, ...result };
+  return { reminders: due.length, newEvents: newEvents.length, payouts: payouts.size, discord, email, calendar, ...result };
 }

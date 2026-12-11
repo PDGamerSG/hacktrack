@@ -8,7 +8,7 @@ import { collapse, diffHackathon } from "../src/lib/history.ts";
 import { teamLoad } from "../src/lib/load.ts";
 import type { Hackathon } from "../src/lib/model.ts";
 import { parsePayout, payoutReminderDue } from "../src/lib/results.ts";
-import { checkpointTimes, overTrackCap, parseRulesInput, submissionChecklist } from "../src/lib/rules.ts";
+import { checkpointStatus, checkpointTimes, overTrackCap, parseRulesInput, submissionChecklist } from "../src/lib/rules.ts";
 import { isStale, sortTickets, urgency, type Ticket } from "../src/lib/tickets.ts";
 
 const HOUR = 3_600_000;
@@ -93,15 +93,38 @@ test("history: quick edits by one person merge; a batch of additions shows as on
 /* ---------- Check-ins ---------- */
 
 test("check-ins: due after a day, missing after a day and a half, only while live", () => {
-  assert.equal(checkinState(hack(), NOW).state, "due"); // added 48 h ago, started 24 h ago, nothing posted
-  assert.equal(checkinState(hack({ checkins: [{ id: "c", at: iso(NOW - 2 * HOUR), by: "A", health: "on_track", blockers: "", help: "", note: "" }] }), NOW).state, "ok");
-  assert.equal(checkinState(hack({ startAt: iso(NOW - 40 * HOUR) }), NOW).state, "missing");
-  assert.equal(checkinState(hack({ status: "submitted" }), NOW).state, "not_needed");
-  assert.equal(checkinState(hack({ startAt: iso(NOW + HOUR) }), NOW).state, "not_needed");
+  const taken = (over: Partial<Hackathon> = {}) => hack({ captain: "Alex", ...over });
+  assert.equal(checkinState(taken(), NOW).state, "due"); // added 48 h ago, started 24 h ago, nothing posted
+  assert.equal(checkinState(taken({ checkins: [{ id: "c", at: iso(NOW - 2 * HOUR), by: "A", health: "on_track", blockers: "", help: "", note: "" }] }), NOW).state, "ok");
+  assert.equal(checkinState(taken({ startAt: iso(NOW - 40 * HOUR) }), NOW).state, "missing");
+  assert.equal(checkinState(taken({ status: "submitted" }), NOW).state, "not_needed");
+  assert.equal(checkinState(taken({ startAt: iso(NOW + HOUR) }), NOW).state, "not_needed");
   // Longer events check in every three days.
-  assert.equal(checkinState(hack({ startAt: iso(NOW - 30 * HOUR), endAt: iso(NOW + 20 * 24 * HOUR) }), NOW).state, "ok");
+  assert.equal(checkinState(taken({ startAt: iso(NOW - 30 * HOUR), endAt: iso(NOW + 20 * 24 * HOUR) }), NOW).state, "ok");
   assert.equal(parseCheckinInput({ health: "fine" }).ok, false);
   assert.deepEqual(parseCheckinInput({ health: "at_risk", blockers: " API down " }), { ok: true, value: { health: "at_risk", blockers: "API down", help: "", note: "" } });
+});
+
+test("hackathons nobody took on get no check-in or checkpoint warnings", () => {
+  const watched = hack({ startAt: iso(NOW - 90 * HOUR), createdAt: iso(NOW - 90 * HOUR) });
+  assert.equal(checkinState(watched, NOW).state, "optional");
+  assert.deepEqual(checkpointStatus(watched, NOW).late, []);
+  assert.deepEqual(digestLines({ hackathons: [watched] }, NOW), []);
+  const taken = { ...watched, captain: "Sam" };
+  assert.equal(checkinState(taken, NOW).state, "missing");
+  assert.ok(checkpointStatus(taken, NOW).late.length > 0);
+  // A ticked checkpoint also counts as taking it on.
+  assert.equal(checkinState({ ...watched, checkpoints: { idea: { doneAt: iso(NOW), by: "" } } }, NOW).state, "missing");
+});
+
+test("history: checkpoints read as done, bookkeeping inside records is left out", () => {
+  const before = hack();
+  const after = hack({ ...before, checkpoints: { idea: { doneAt: iso(NOW), by: "Sam" } }, retro: { wentWell: "Fast", improve: "", at: iso(NOW), by: "Sam" } });
+  const changes = diffHackathon(before, after, { actor: "Sam", device: "" })[0].changes;
+  assert.deepEqual(changes, [
+    { field: "checkpoints.idea", from: "", to: "done by Sam" },
+    { field: "retro.wentWell", from: "", to: "Fast" },
+  ]);
 });
 
 /* ---------- Rules, checkpoints, tracks ---------- */

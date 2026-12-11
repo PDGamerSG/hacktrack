@@ -92,7 +92,8 @@ function SubmissionStatus({ h, busy, run }: { h: Hackathon; busy: string; run: R
 function Checkpoints({ h, busy, run, serverNow }: { h: Hackathon; busy: string; run: Run; serverNow: number }) {
   const now = useNow(serverNow);
   const mounted = useMounted();
-  const { list } = checkpointStatus(h, now);
+  const { list, late: lateList } = checkpointStatus(h, now);
+  const lateIds = new Set(lateList.map((c) => c.id));
   if (!list.length) return null;
   const tick = (id: string, done: boolean) =>
     run(`checkpoint-${id}`, () => api<Saved>(`/api/hackathons/${h.id}/checkpoints`, { method: "PUT", body: { checkpoint: id, done } }), {
@@ -104,7 +105,7 @@ function Checkpoints({ h, busy, run, serverNow }: { h: Hackathon; busy: string; 
       <h3>Checkpoints</h3>
       <ul className="checkpoints">
         {list.map((c) => {
-          const late = mounted && !c.mark && c.dueAt < now;
+          const late = mounted && lateIds.has(c.id);
           return (
             <li key={c.id} className={`checkpoint${c.mark ? " done" : ""}${late ? " late" : ""}`}>
               <label className="step-check">
@@ -114,7 +115,7 @@ function Checkpoints({ h, busy, run, serverNow }: { h: Hackathon; busy: string; 
                 </span>
               </label>
               <span className={`tag ${c.mark ? "done" : late ? "missed" : ""}`}>
-                {c.mark ? `Done${c.mark.by ? ` · ${c.mark.by}` : ""}` : mounted ? `${late ? "Was due" : "By"} ${formatDate(new Date(c.dueAt).toISOString())}` : "By"}
+                {c.mark ? `Done${c.mark.by ? ` · ${c.mark.by}` : ""}` : mounted ? `${c.dueAt < now ? "Was due" : "By"} ${formatDate(new Date(c.dueAt).toISOString())}` : "By"}
               </span>
             </li>
           );

@@ -176,7 +176,7 @@ function Row({ h, index, now, maxDays, mounted, hasClaude }: { h: Hackathon; ind
   const progress = stepProgress(h.steps);
   const linkCount = h.links?.length ?? 0;
   const openTickets = ticketCounts(h.tickets).open;
-  const lateCheckpoints = h.status === "submitted" ? 0 : checkpointStatus(h, now).late.length;
+  const lateCheckpoints = checkpointStatus(h, now).late.length;
 
   async function patch(body: Record<string, unknown>) {
     setBusy(true);

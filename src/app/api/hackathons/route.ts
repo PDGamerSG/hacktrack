@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { addHackathon, listHackathons } from "@/lib/db";
+import { syncHackathon, syncQuietly } from "@/lib/gcal";
 import { parseHackathonInput, sortByDeadline, type HackathonInput } from "@/lib/model";
 
 export async function GET() {
@@ -12,5 +13,6 @@ export async function POST(request: NextRequest) {
   const result = await addHackathon(parsed.value as HackathonInput);
   if (result.duplicate)
     return NextResponse.json({ error: `Already added as “${result.hackathon.name}”.`, hackathon: result.hackathon }, { status: 409 });
+  after(() => syncQuietly(() => syncHackathon(result.hackathon)));
   return NextResponse.json({ hackathon: result.hackathon }, { status: 201 });
 }

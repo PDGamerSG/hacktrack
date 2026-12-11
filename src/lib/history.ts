@@ -50,6 +50,7 @@ export type Collection = keyof typeof COLLECTIONS;
 export const collectionOf = (entity: Entity) => (Object.keys(COLLECTIONS) as Collection[]).find((c) => COLLECTIONS[c] === entity);
 
 /** Bookkeeping fields: they change on their own and say nothing about what someone did. */
+const SKIP_NESTED = new Set(["at", "by", "stageAt", "announcedAt", "reminded", "extractedAt"]);
 const SKIP_TOP = new Set(["id", "createdAt", "updatedAt", "lastRemindedAt", "position", "ticketSeq", ...Object.keys(COLLECTIONS)]);
 const SKIP_ITEM = new Set(["id", "createdAt", "updatedAt", "doneAt", "voteMove", "check", "number", "at", "ticketIds"]);
 
@@ -88,8 +89,10 @@ function fieldChanges(before: Record<string, unknown>, after: Record<string, unk
     const nested = (v: unknown) => v && typeof v === "object" && !Array.isArray(v);
     if ((nested(a) || a === undefined) && (nested(b) || b === undefined) && (nested(a) || nested(b))) {
       const ao = (a ?? {}) as Record<string, unknown>, bo = (b ?? {}) as Record<string, unknown>;
+      // Checkpoints read as "done by …"; other records field by field.
+      const show = (v: unknown) => (key === "checkpoints" ? (v ? `done${(v as { by?: string }).by ? ` by ${(v as { by: string }).by}` : ""}` : "") : short(v));
       for (const sub of new Set([...Object.keys(ao), ...Object.keys(bo)]))
-        if (!same(ao[sub], bo[sub])) out.push({ field: `${key}.${sub}`, from: short(ao[sub]), to: short(bo[sub]) });
+        if (!SKIP_NESTED.has(sub) && !same(ao[sub], bo[sub])) out.push({ field: `${key}.${sub}`, from: show(ao[sub]), to: show(bo[sub]) });
     } else out.push({ field: key, from: short(a), to: short(b) });
   }
   return out;
