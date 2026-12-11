@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { SettingsPanel } from "@/components/settings-panel";
 import { CalendarEmailCard, DiscordCard, TeamCard } from "@/components/team-settings";
+import { describeAi, resolveAi } from "@/lib/ai-providers";
 import { passwordRequired } from "@/lib/auth";
 import { readDatabase } from "@/lib/db";
 import { emailConfig, recipients } from "@/lib/email";
@@ -10,7 +11,6 @@ import { vapidPublicKey } from "@/lib/push";
 export default async function SettingsPage() {
   await connection();
   const db = await readDatabase();
-  const key = db.settings.anthropicApiKey;
   const cal = calendarConfig();
   const mail = emailConfig();
   return (
@@ -25,11 +25,7 @@ export default async function SettingsPage() {
         />
       </div>
       <SettingsPanel
-        initialKey={{
-          hasKey: Boolean(key || process.env.ANTHROPIC_API_KEY),
-          keySource: key ? "saved" : process.env.ANTHROPIC_API_KEY ? "server" : "none",
-          keyHint: key ? `…${key.slice(-4)}` : "",
-        }}
+        initialAi={describeAi(resolveAi(db.settings))}
         vapidKey={vapidPublicKey()}
         deviceCount={db.subscriptions.length}
         signedIn={passwordRequired()}

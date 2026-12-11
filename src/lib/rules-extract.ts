@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { askModel } from "./ai.ts";
+import type { AiConfig } from "./ai-providers.ts";
 import { readPage } from "./enrich.ts";
 import { MAX_CRITERIA, MAX_TRACKS, type Rules, type TrackInput } from "./rules.ts";
 
@@ -24,23 +24,17 @@ const Found = z.object({
     .describe("Prizes and sponsor tracks."),
 });
 
-/** Reads the hackathon page with Claude and returns what the rules say. Only what the page states. */
-export async function extractRules(apiKey: string, url: string): Promise<{ rules: Partial<Rules>; tracks: TrackInput[] }> {
+/** Reads the hackathon page with the configured AI service and returns what the rules say. Only what the page states. */
+export async function extractRules(ai: AiConfig, url: string): Promise<{ rules: Partial<Rules>; tracks: TrackInput[] }> {
   const page = await readPage(url);
-  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
-  const response = await client.beta.messages.parse({
-    model: "claude-opus-5-5",
-    max_tokens: 6000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "low", format: betaZodOutputFormat(Found) },
+  const out = await askModel(ai, {
+    schema: Found,
+    maxTokens: 6000,
+    timeoutMs: 60_000,
     system:
       "You read a hackathon's page and list what its rules require, for a team's checklist. Report only what the page states; leave a field empty or 0 when it is not stated. Keep each text short.",
-    messages: [{ role: "user", content: `Hackathon page: ${url}\nTitle: ${page.title}\n\nPage text:\n${page.text}` }],
+    prompt: `Hackathon page: ${url}\nTitle: ${page.title}\n\nPage text:\n${page.text}`,
   });
-  if (response.stop_reason === "refusal") throw new Error("Claude declined to read this page.");
-  const out = response.parsed_output;
-  if (!out) throw new Error("Claude returned no rules.");
   const clip = (s: string, n: number) => s.trim().slice(0, n);
   const count = (n: number, max: number) => (Number.isFinite(n) && n > 0 ? Math.min(Math.round(n), max) : 0);
   return {

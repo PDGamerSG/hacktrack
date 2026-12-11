@@ -1,3 +1,4 @@
+import type { AiSettings } from "./ai-providers.ts";
 import { safeUrl } from "./catalog.ts";
 import { isImageId } from "./images.ts";
 import type { Checkin } from "./checkins.ts";
@@ -78,7 +79,8 @@ export interface Database {
   subscriptions: PushSubscriptionRecord[];
   /** The people who use Hacktrack. Names on tickets, steps and check-ins come from here. */
   team: Member[];
-  settings: { anthropicApiKey: string; discordWebhook: string };
+  /** anthropicApiKey: the old Claude-only key, still read when `ai` is not set. */
+  settings: { anthropicApiKey: string; discordWebhook: string; ai?: AiSettings | null };
 }
 
 export const emptyDatabase = (): Database => ({

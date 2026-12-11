@@ -1,3 +1,4 @@
+import { resolveAi } from "@/lib/ai-providers";
 import Link from "next/link";
 import { connection } from "next/server";
 import { HackathonForm } from "@/components/hackathon-form";
@@ -10,7 +11,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
   const [db, params] = await Promise.all([readDatabase(), searchParams]);
   const now = requestTime();
   const s = summarize(db.hackathons, now);
-  const hasClaude = Boolean(db.settings.anthropicApiKey || process.env.ANTHROPIC_API_KEY);
+  const hasAi = Boolean(resolveAi(db.settings));
   const stats = [
     { label: "Ongoing now", value: s.live, href: "/timeline?filter=live", tone: "live" },
     { label: "Not submitted", value: s.notSubmitted, href: "/timeline?filter=not_submitted", tone: "soon" },
@@ -33,7 +34,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       <section className="card">
         <h1>Add a hackathon</h1>
         <p className="muted lead">Paste the link, then set when it starts and ends. Everyone using Hacktrack sees it.</p>
-        <HackathonForm hasClaude={hasClaude} initialUrl={typeof params.url === "string" ? params.url : ""} />
+        <HackathonForm hasAi={hasAi} initialUrl={typeof params.url === "string" ? params.url : ""} />
       </section>
     </>
   );

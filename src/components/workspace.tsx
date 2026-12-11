@@ -29,12 +29,12 @@ export type Saved = { hackathon: Hackathon };
 export function Workspace({
   hackathon,
   serverNow,
-  hasClaude,
+  hasAi,
   retroTickets,
 }: {
   hackathon: Hackathon;
   serverNow: number;
-  hasClaude: boolean;
+  hasAi: boolean;
   /** Open retro action items from other hackathons, shown at kickoff. */
   retroTickets: { hackathon: Pick<Hackathon, "id" | "name">; ticket: TicketData }[];
 }) {
@@ -75,7 +75,7 @@ export function Workspace({
 
   return (
     <>
-      <Header h={h} serverNow={serverNow} hasClaude={hasClaude} busy={busy} run={run} />
+      <Header h={h} serverNow={serverNow} hasAi={hasAi} busy={busy} run={run} />
       {error && (
         <p className="note error" role="alert">
           {error}
@@ -83,7 +83,7 @@ export function Workspace({
       )}
       <RetroReminders items={retroTickets} />
       <CheckinPanel h={h} busy={busy} run={run} serverNow={serverNow} />
-      <PlanPanel h={h} busy={busy} run={run} serverNow={serverNow} hasClaude={hasClaude} />
+      <PlanPanel h={h} busy={busy} run={run} serverNow={serverNow} hasAi={hasAi} />
       <Steps h={h} busy={busy} run={run} />
       <Tickets h={h} busy={busy} run={run} serverNow={serverNow} />
       <Links h={h} busy={busy} run={run} />
@@ -95,7 +95,7 @@ export function Workspace({
 
 export type Run = (key: string, send: () => Promise<Saved>, optimistic?: Hackathon) => Promise<boolean>;
 
-function Header({ h, serverNow, hasClaude, busy, run }: { h: Hackathon; serverNow: number; hasClaude: boolean; busy: string; run: Run }) {
+function Header({ h, serverNow, hasAi, busy, run }: { h: Hackathon; serverNow: number; hasAi: boolean; busy: string; run: Run }) {
   const now = useNow(serverNow);
   const mounted = useMounted();
   const [editing, setEditing] = useState(false);
@@ -178,7 +178,7 @@ function Header({ h, serverNow, hasClaude, busy, run }: { h: Hackathon; serverNo
       </div>
       {editing && (
         <div className="edit">
-          <HackathonForm existing={h} hasClaude={hasClaude} onDone={() => setEditing(false)} />
+          <HackathonForm existing={h} hasAi={hasAi} onDone={() => setEditing(false)} />
         </div>
       )}
     </section>

@@ -11,7 +11,7 @@ interface Props {
   /** Edit an existing hackathon instead of adding one. */
   existing?: Hackathon;
   initialUrl?: string;
-  hasClaude: boolean;
+  hasAi: boolean;
   onDone?: () => void;
 }
 
@@ -22,7 +22,8 @@ interface Enriched {
   registerBy: string;
   notes: string;
   source: string;
-  via: "catalog" | "claude" | "page" | "none";
+  via: "catalog" | "ai" | "page" | "none";
+  by?: string;
   warning: string;
 }
 
@@ -33,9 +34,10 @@ type NotesImage = { kind: "saved"; id: string } | { kind: "new"; blob: Blob; pre
 type When = "now" | "later";
 const startsLater = (startIso: string) => Boolean(startIso) && Date.parse(startIso) > Date.now();
 
-const viaText = { catalog: "Filled from the saved listing.", claude: "Filled by Claude. Check the dates.", page: "Filled from the page.", none: "" };
+const viaText = (r: { via: "catalog" | "ai" | "page" | "none"; by?: string }) =>
+  ({ catalog: "Filled from the saved listing.", ai: `Filled by ${r.by || "AI"}. Check the dates.`, page: "Filled from the page.", none: "" })[r.via];
 
-export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: Props) {
+export function HackathonForm({ existing, initialUrl = "", hasAi, onDone }: Props) {
   const router = useRouter();
   const [url, setUrl] = useState(existing?.url ?? initialUrl);
   const [name, setName] = useState(existing?.name ?? "");
@@ -72,7 +74,7 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
       if (startsLater(data.startAt) || data.registerBy) setWhen("later");
       if (data.notes) setNotes(data.notes);
       setSource(data.source);
-      setMessage(data.warning ? { kind: "warn", text: data.warning } : { kind: "ok", text: viaText[data.via] });
+      setMessage(data.warning ? { kind: "warn", text: data.warning } : { kind: "ok", text: viaText(data) });
     } catch (error) {
       setMessage({ kind: "error", text: `${(error as Error).message} Enter the details by hand.` });
     } finally {
@@ -179,7 +181,7 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
             {filling ? "Reading…" : "Auto-fill"}
           </button>
         </div>
-        <small>{hasClaude ? "Auto-fill reads the page with Claude." : "Auto-fill uses saved listings and page data. Add a Claude API key in Settings for better results."}</small>
+        <small>{hasAi ? "Auto-fill reads the page with your AI service." : "Auto-fill uses saved listings and page data. Add an AI key in Settings (Claude, ChatGPT, Gemini or others) for better results."}</small>
       </label>
 
       <label className="field field-wide">

@@ -730,6 +730,10 @@ label.check.small { min-height: 0; font-size: 0.88rem; }
 .team-list li { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--canvas); }
 .team-name { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 650; }
 .team-edit { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; }
+.ai-form { display: grid; gap: 10px; }
+.ai-form label { display: grid; gap: 4px; }
+.ai-form label > span { font-size: 13px; font-weight: 650; color: var(--muted); }
+.ai-form .small { margin: -4px 0 0; font-size: 13px; }
 .team-edit input { flex: 1 1 160px; }
 .team-email { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .team-name { flex-wrap: wrap; }
