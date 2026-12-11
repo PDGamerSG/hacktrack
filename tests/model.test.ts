@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DAY_MS, nextDue, parseHackathonInput, phase, reminderDue, shortLeftLabel, sortByDeadline, summarize, timeLeftLabel, type Hackathon } from "../src/lib/model.ts";
+import { countdown, DAY_MS, nextDue, reminderText, startsInLabel, parseHackathonInput, phase, reminderDue, shortLeftLabel, sortByDeadline, summarize, timeLeftLabel, type Hackathon } from "../src/lib/model.ts";
 
 const now = Date.parse("2026-12-01T12:00:00Z");
 const iso = (offsetDays: number) => new Date(now + offsetDays * DAY_MS).toISOString();
@@ -104,4 +104,26 @@ test("next due skips submitted and ended hackathons", () => {
   ];
   assert.equal(nextDue(list, now)?.id, "near");
   assert.equal(nextDue([make({ status: "submitted" })], now), undefined);
+});
+
+test("countdown targets the start until the hackathon begins, then the deadline", () => {
+  const upcoming = make({ startAt: iso(1), endAt: iso(2.5) });
+  assert.deepEqual(countdown(upcoming, now), { to: "start", ms: DAY_MS });
+  assert.deepEqual(countdown(upcoming, now + 1.5 * DAY_MS), { to: "end", ms: DAY_MS });
+  assert.equal(countdown(make({}), now).to, "end");
+  assert.equal(startsInLabel(DAY_MS + 3 * 3_600_000), "1 day 3h");
+  assert.equal(startsInLabel(20 * 60_000), "less than 1 hour");
+  assert.match(reminderText(upcoming, now).title, /starts in 1 day/);
+});
+
+test("registration deadline is optional and must be before the end", () => {
+  const base = { url: "https://a.devfolio.co", name: "A", startAt: iso(2), endAt: iso(4) };
+  const none = parseHackathonInput(base);
+  assert.ok(none.ok);
+  if (none.ok) assert.equal(none.value.registerBy, "");
+  const set = parseHackathonInput({ ...base, registerBy: iso(1) });
+  assert.ok(set.ok);
+  if (set.ok) assert.equal(set.value.registerBy, iso(1));
+  assert.equal(parseHackathonInput({ ...base, registerBy: iso(5) }).ok, false);
+  assert.equal(parseHackathonInput({ ...base, registerBy: "soon" }).ok, false);
 });

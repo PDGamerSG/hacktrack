@@ -19,6 +19,7 @@ interface Enriched {
   name: string;
   startAt: string;
   endAt: string;
+  registerBy: string;
   notes: string;
   source: string;
   via: "catalog" | "claude" | "page" | "none";
@@ -28,6 +29,10 @@ interface Enriched {
 /** The notes picture: one already saved, or one picked here and not uploaded yet. */
 type NotesImage = { kind: "saved"; id: string } | { kind: "new"; blob: Blob; preview: string } | null;
 
+/** "now": already running, the countdown is to the deadline. "later": starts on a set day, the countdown is to the start first. */
+type When = "now" | "later";
+const startsLater = (startIso: string) => Boolean(startIso) && Date.parse(startIso) > Date.now();
+
 const viaText = { catalog: "Filled from the saved listing.", claude: "Filled by Claude. Check the dates.", page: "Filled from the page.", none: "" };
 
 export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: Props) {
@@ -36,6 +41,8 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
   const [name, setName] = useState(existing?.name ?? "");
   const [startAt, setStartAt] = useState(toLocalInput(existing?.startAt ?? ""));
   const [endAt, setEndAt] = useState(toLocalInput(existing?.endAt ?? ""));
+  const [registerBy, setRegisterBy] = useState(toLocalInput(existing?.registerBy ?? ""));
+  const [when, setWhen] = useState<When>(existing && (startsLater(existing.startAt) || existing.registerBy) ? "later" : "now");
   const [remind, setRemind] = useState<ReminderDays>(existing?.remindEveryDays ?? 3);
   const [submitted, setSubmitted] = useState(existing?.status === "submitted");
   const [notes, setNotes] = useState(existing?.notes ?? "");
@@ -61,6 +68,8 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
       if (data.name) setName(data.name);
       if (data.startAt) setStartAt(toLocalInput(data.startAt));
       if (data.endAt) setEndAt(toLocalInput(data.endAt));
+      if (data.registerBy) setRegisterBy(toLocalInput(data.registerBy));
+      if (startsLater(data.startAt) || data.registerBy) setWhen("later");
       if (data.notes) setNotes(data.notes);
       setSource(data.source);
       setMessage(data.warning ? { kind: "warn", text: data.warning } : { kind: "ok", text: viaText[data.via] });
@@ -121,6 +130,7 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
       name,
       startAt: fromLocalInput(startAt),
       endAt: fromLocalInput(endAt),
+      registerBy: when === "later" ? fromLocalInput(registerBy) : "",
       remindEveryDays: remind,
       status: submitted ? "submitted" : "not_submitted",
       notes,
@@ -132,7 +142,7 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
       else await api("/api/hackathons", { body });
       if (uploaded) setImage({ kind: "saved", id: uploaded });
       if (!existing) {
-        setUrl(""); setName(""); setStartAt(""); setEndAt(""); setNotes(""); setSubmitted(false); setSource("manual"); setImage(null);
+        setUrl(""); setName(""); setStartAt(""); setEndAt(""); setRegisterBy(""); setWhen("now"); setNotes(""); setSubmitted(false); setSource("manual"); setImage(null);
         setMessage({ kind: "ok", text: `Added “${body.name}”. It is on the timeline.` });
       }
       router.refresh();
@@ -177,14 +187,39 @@ export function HackathonForm({ existing, initialUrl = "", hasClaude, onDone }: 
         <input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} placeholder="Hackathon name" />
       </label>
 
+      <fieldset className="field field-wide when">
+        <legend>When does it run?</legend>
+        <div className="segmented" role="radiogroup">
+          <label>
+            <input type="radio" name={`${formId}-when`} value="now" checked={when === "now"} onChange={() => setWhen("now")} />
+            <span>Running now</span>
+          </label>
+          <label>
+            <input type="radio" name={`${formId}-when`} value="later" checked={when === "later"} onChange={() => setWhen("later")} />
+            <span>Starts later</span>
+          </label>
+        </div>
+        <small>
+          {when === "later"
+            ? "The card counts down to the start. From the start day it counts the days left to the deadline."
+            : "The card counts the days left to the deadline."}
+        </small>
+      </fieldset>
+
       <label className="field">
-        <span>Starts</span>
-        <input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} />
+        <span>{when === "later" ? "Hackathon starts" : "Started (optional)"}</span>
+        <input type="datetime-local" required={when === "later"} value={startAt} onChange={(e) => setStartAt(e.target.value)} />
       </label>
       <label className="field">
         <span>Ends (submission deadline)</span>
         <input type="datetime-local" required value={endAt} onChange={(e) => setEndAt(e.target.value)} />
       </label>
+      {when === "later" && (
+        <label className="field">
+          <span>Registration closes (optional)</span>
+          <input type="datetime-local" value={registerBy} onChange={(e) => setRegisterBy(e.target.value)} />
+        </label>
+      )}
 
       <label className="field">
         <span>Remind me</span>

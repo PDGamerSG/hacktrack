@@ -66,6 +66,9 @@ export async function updateHackathon(id: string, patch: Partial<HackathonInput>
     const endAt = patch.endAt ?? h.endAt;
     if (startAt && Date.parse(startAt) > Date.parse(endAt))
       return { error: "The start must be before the end.", status: 400 } as const;
+    const registerBy = patch.registerBy ?? h.registerBy ?? "";
+    if (registerBy && Date.parse(registerBy) > Date.parse(endAt))
+      return { error: "Registration must close before the hackathon ends.", status: 400 } as const;
     const deadlineMoved = patch.endAt && patch.endAt !== h.endAt;
     const oldImage = h.notesImage ?? "";
     const removedImage = patch.notesImage !== undefined && patch.notesImage !== oldImage ? oldImage : "";

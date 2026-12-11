@@ -22,6 +22,7 @@ export default async function FoundPage() {
     sources: [...new Set(e.sources.map((s) => s.id))],
     start: e.startDate,
     end: e.submissionDeadline || e.endDate,
+    registerBy: e.registrationDeadline,
     location: e.location,
     format: e.format,
     firstSeen: catalog.firstSeen[e.id] ?? catalog.checkedAt,

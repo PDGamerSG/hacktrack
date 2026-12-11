@@ -8,6 +8,7 @@ export interface EnrichResult {
   name: string;
   startAt: string;
   endAt: string;
+  registerBy: string;
   notes: string;
   source: string;
   /** How the details were found. */
@@ -22,14 +23,18 @@ const toIso = (value: string) => {
   const v = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:00Z` : value;
   return Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : "";
 };
+/** Registration must close by the end; drop a date that does not. */
+const regBefore = (reg: string, end: string) => (reg && end && Date.parse(reg) <= Date.parse(end) ? reg : "");
 const startIso = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) ? toIso(`${value}T00:00:00Z`) : toIso(value);
 
 export function fromCatalogEvent(event: CatalogEvent): EnrichResult {
+  const endAt = toIso(event.submissionDeadline || event.endDate);
   return {
     name: event.name,
     startAt: startIso(event.startDate),
-    endAt: toIso(event.submissionDeadline || event.endDate),
+    endAt,
+    registerBy: regBefore(toIso(event.registrationDeadline), endAt),
     notes: [event.description, event.location && `Location: ${event.location}`, event.format !== "Not specified" && `Format: ${event.format}`]
       .filter(Boolean)
       .join("\n")
@@ -100,6 +105,7 @@ const Extracted = z.object({
   name: z.string().describe("The hackathon's name, without the platform name."),
   start_at: z.string().describe("ISO 8601 start date-time with UTC offset, or empty string if unknown."),
   end_at: z.string().describe("ISO 8601 date-time with UTC offset of the final submission deadline (or the end of the event), or empty string if unknown."),
+  registration_end: z.string().describe("ISO 8601 date-time with UTC offset when registration or applications close, or empty string if not stated."),
   summary: z.string().describe("Two or three short lines: theme, prizes, format/location, team size. Plain text."),
 });
 
@@ -146,10 +152,12 @@ export async function enrichUrl(url: string, apiKey: string, catalog: CatalogEve
     try {
       const out = await askClaude(apiKey, url, page);
       const fallback = known ? fromCatalogEvent(known) : null;
+      const endAt = toIso(out.end_at) || fallback?.endAt || "";
       return {
         name: out.name || fallback?.name || page?.title || "",
         startAt: toIso(out.start_at) || fallback?.startAt || "",
-        endAt: toIso(out.end_at) || fallback?.endAt || "",
+        endAt,
+        registerBy: regBefore(toIso(out.registration_end) || fallback?.registerBy || "", endAt),
         notes: out.summary.slice(0, 1500) || fallback?.notes || "",
         source: fallback?.source ?? "manual",
         via: "claude",
@@ -186,6 +194,7 @@ function basic(page: PageInfo): EnrichResult {
     name: page.title.replace(/\s*[|·–-]\s*(Devpost|Devfolio|Unstop|MLH|WeMakeDevs).*$/i, "").trim(),
     startAt: startIso(page.startDate),
     endAt: toIso(page.endDate),
+    registerBy: "",
     notes: page.description,
     source: "manual",
     via: "page",

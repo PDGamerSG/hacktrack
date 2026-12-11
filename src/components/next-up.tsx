@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Check, ExternalLink, Loader2 } from "lucide-react";
 import { api, formatDate, useMounted, useNow } from "@/lib/client";
-import { DAY_MS, msLeft, nextDue, phase, shortLeftLabel, timeLeftLabel, type Hackathon } from "@/lib/model";
+import { DAY_MS, msLeft, nextDue, phase, registrationLeft, shortLeftLabel, startsInLabel, timeLeftLabel, type Hackathon } from "@/lib/model";
 
 /** The focus panel on the Add page: the nearest deadline that still needs a submission. */
 export function NextUp({ hackathons, serverNow }: { hackathons: Hackathon[]; serverNow: number }) {
@@ -36,6 +36,8 @@ export function NextUp({ hackathons, serverNow }: { hackathons: Hackathon[]; ser
 
   const left = msLeft(next, now);
   const tone = left <= 2 * DAY_MS ? "urgent" : left <= 7 * DAY_MS ? "soon" : "later";
+  const startsIn = phase(next, now) === "upcoming" ? startsInLabel(Date.parse(next.startAt) - now) : "";
+  const reg = registrationLeft(next, now);
 
   async function markSubmitted() {
     if (!next) return;
@@ -62,6 +64,8 @@ export function NextUp({ hackathons, serverNow }: { hackathons: Hackathon[]; ser
       </p>
       <p className="next-meta">
         {mounted ? `Deadline ${formatDate(next.endAt)}` : " "}
+        {startsIn && ` · Starts in ${startsIn}`}
+        {reg > 0 && ` · Registration closes in ${startsInLabel(reg)}`}
         {dueThisWeek > 0 && ` · ${dueThisWeek} more due this week`}
       </p>
       <div className="next-actions">

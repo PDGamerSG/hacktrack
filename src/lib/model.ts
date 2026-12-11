@@ -15,6 +15,8 @@ export interface Hackathon {
   startAt: string;
   /** ISO timestamp of the end or submission deadline. */
   endAt: string;
+  /** ISO timestamp when registration closes, for hackathons that start later. Empty or missing when unknown. */
+  registerBy?: string;
   status: SubmissionStatus;
   remindEveryDays: ReminderDays;
   notes: string;
@@ -58,6 +60,26 @@ export function phase(h: Pick<Hackathon, "startAt" | "endAt">, now = Date.now())
 
 export function msLeft(h: Pick<Hackathon, "endAt">, now = Date.now()) {
   return time(h.endAt) - now;
+}
+
+/**
+ * What the big countdown counts to: the start while a hackathon has not begun,
+ * then the end (submission deadline).
+ */
+export function countdown(h: Pick<Hackathon, "startAt" | "endAt">, now = Date.now()) {
+  if (phase(h, now) === "upcoming") return { to: "start" as const, ms: time(h.startAt) - now };
+  return { to: "end" as const, ms: time(h.endAt) - now };
+}
+
+/** Time until registration closes; NaN when no registration deadline is set. */
+export function registrationLeft(h: Pick<Hackathon, "registerBy">, now = Date.now()) {
+  return time(h.registerBy ?? "") - now;
+}
+
+/** Short form for "starts in" figures: "3 days 2h", "5h", "less than 1 hour". */
+export function startsInLabel(ms: number) {
+  if (ms <= 0) return "now";
+  return timeLeftLabel(ms).replace(/ left$/, "").replace(/^Less than 1 hour$/, "less than 1 hour");
 }
 
 export function timeLeftLabel(ms: number) {
@@ -130,13 +152,16 @@ export function reminderDue(h: Hackathon, now = Date.now()) {
 
 export function reminderText(h: Hackathon, now = Date.now()) {
   const p = phase(h, now);
-  const left = timeLeftLabel(msLeft(h, now));
+  const reg = registrationLeft(h, now);
+  const regText = reg > 0 ? ` Registration closes in ${startsInLabel(reg)}.` : "";
+  if (p === "upcoming")
+    return {
+      title: `${h.name}: starts in ${startsInLabel(time(h.startAt) - now)}`,
+      body: `Starts ${new Date(h.startAt).toUTCString().slice(0, 22)} UTC.${regText}`,
+    };
   return {
-    title: `${h.name}: ${left.toLowerCase()}`,
-    body:
-      p === "upcoming"
-        ? `Starts ${new Date(h.startAt).toUTCString().slice(0, 16)}. Not submitted yet.`
-        : "Not submitted yet. Open Hacktrack to mark it done.",
+    title: `${h.name}: ${timeLeftLabel(msLeft(h, now)).toLowerCase()}`,
+    body: "Not submitted yet. Open Hacktrack to mark it done.",
   };
 }
 
@@ -148,7 +173,7 @@ const iso = (v: unknown) => {
 
 export type HackathonInput = Pick<
   Hackathon,
-  "name" | "url" | "startAt" | "endAt" | "status" | "remindEveryDays" | "notes" | "notesImage" | "source"
+  "name" | "url" | "startAt" | "endAt" | "registerBy" | "status" | "remindEveryDays" | "notes" | "notesImage" | "source"
 >;
 
 /** Validates a full or partial hackathon payload from a client. */
@@ -182,6 +207,12 @@ export function parseHackathonInput(
   }
   if (value.startAt && value.endAt && Date.parse(value.startAt) > Date.parse(value.endAt))
     return { ok: false, error: "The start must be before the end." };
+  if (!partial || has("registerBy")) {
+    if (str(b.registerBy, 64) && !iso(b.registerBy)) return { ok: false, error: "The registration deadline is not valid." };
+    value.registerBy = iso(b.registerBy);
+  }
+  if (value.registerBy && value.endAt && Date.parse(value.registerBy) > Date.parse(value.endAt))
+    return { ok: false, error: "Registration must close before the hackathon ends." };
   if (!partial || has("status")) {
     const status = b.status ?? "not_submitted";
     if (status !== "submitted" && status !== "not_submitted") return { ok: false, error: "Unknown status." };

@@ -16,6 +16,8 @@ export interface FoundItem {
   sources: string[];
   start: string;
   end: string;
+  /** When registration closes, if the listing says. */
+  registerBy: string;
   location: string;
   format: string;
   firstSeen: string;
@@ -30,6 +32,9 @@ const toIso = (value: string, endOfDay: boolean) => {
   const v = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T${endOfDay ? "23:59:00" : "00:00:00"}Z` : value;
   return Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : "";
 };
+
+/** Listings sometimes give a registration date after the end; drop it then. */
+const regBefore = (reg: string, end: string) => (reg && end && Date.parse(reg) <= Date.parse(end) ? reg : "");
 
 export function FoundList({ items, trackedUrls, checkedAt, serverNow, baseline }: { items: FoundItem[]; trackedUrls: string[]; checkedAt: string; serverNow: number; baseline: string }) {
   const router = useRouter();
@@ -84,6 +89,7 @@ export function FoundList({ items, trackedUrls, checkedAt, serverNow, baseline }
           name: item.name,
           startAt: toIso(item.start, false),
           endAt: toIso(item.end, true),
+          registerBy: regBefore(toIso(item.registerBy, true), toIso(item.end, true)),
           remindEveryDays: 3,
           status: "not_submitted",
           notes: item.notes,

@@ -5,15 +5,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { api, formatDate, useMounted, useNow } from "@/lib/client";
-import { DAY_MS, msLeft, phase, shortLeftLabel, sortByDeadline, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
+import { countdown, DAY_MS, msLeft, phase, registrationLeft, shortLeftLabel, sortByDeadline, startsInLabel, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
 import { sourceName } from "@/lib/catalog-sources";
 import { imageUrl } from "@/lib/images";
 import { HackathonForm } from "./hackathon-form";
 
-type Filter = "open" | "live" | "not_submitted" | "submitted" | "ended" | "all";
+type Filter = "open" | "live" | "upcoming" | "not_submitted" | "submitted" | "ended" | "all";
 const filters: { id: Filter; label: string }[] = [
   { id: "open", label: "Open" },
   { id: "live", label: "Live now" },
+  { id: "upcoming", label: "Starting soon" },
   { id: "not_submitted", label: "Not submitted" },
   { id: "submitted", label: "Submitted" },
   { id: "ended", label: "Ended" },
@@ -30,6 +31,7 @@ export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { 
     const p = phase(h, now);
     if (filter === "open") return p !== "ended";
     if (filter === "live") return p === "live";
+    if (filter === "upcoming") return p === "upcoming";
     if (filter === "not_submitted") return h.status === "not_submitted" && p !== "ended";
     if (filter === "submitted") return h.status === "submitted";
     if (filter === "ended") return p === "ended";
@@ -82,8 +84,12 @@ function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: numbe
   const p = phase(h, now);
   const days = left / DAY_MS;
   const width = Math.max(2, Math.min(100, (days / maxDays) * 100));
-  const tone = h.status === "submitted" ? "done" : p === "ended" ? "missed" : days <= 2 ? "urgent" : days <= 7 ? "soon" : "later";
-  const startsIn = p === "upcoming" ? timeLeftLabel(Date.parse(h.startAt) - now).replace(" left", "") : "";
+  const tone = h.status === "submitted" ? "done" : p === "ended" ? "missed" : p === "upcoming" ? "upcoming" : days <= 2 ? "urgent" : days <= 7 ? "soon" : "later";
+  const count = countdown(h, now);
+  const countText = count.to === "start" ? `Starts in ${startsInLabel(count.ms)}` : timeLeftLabel(left);
+  // Share of the bar spent waiting for the start, drawn striped.
+  const waitShare = count.to === "start" && left > 0 ? Math.min(100, (count.ms / left) * 100) : 0;
+  const reg = registrationLeft(h, now);
 
   async function patch(body: Record<string, unknown>) {
     setBusy(true);
@@ -119,26 +125,34 @@ function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: numbe
           </a>
           <span className="meta">
             {h.source !== "manual" && <span className="tag">{sourceName(h.source)}</span>}
-            {p === "upcoming" && <span className="tag">Starts in {startsIn}</span>}
+            {p === "upcoming" && <span className="tag">Starting soon</span>}
+            {reg > 0 && h.status !== "submitted" && (
+              <span className={`tag ${reg <= 2 * DAY_MS ? "missed" : "warn"}`}>Registration closes in {startsInLabel(reg)}</span>
+            )}
+            {reg <= 0 && p === "upcoming" && <span className="tag done">Registration closed</span>}
             {p === "live" && <span className="tag live">Live</span>}
             {h.status === "submitted" && <span className="tag done">Submitted</span>}
             {p === "ended" && h.status !== "submitted" && <span className="tag missed">Not submitted</span>}
           </span>
         </div>
-        <p className="row-left" aria-label={timeLeftLabel(left)} title={timeLeftLabel(left)}>
-          <strong>{shortLeftLabel(left)}</strong>
-          {left > 0 && <span>left</span>}
+        <p className="row-left" aria-label={countText} title={countText}>
+          {count.to === "start" && <span className="row-left-pre">starts in</span>}
+          <strong>{shortLeftLabel(count.ms)}</strong>
+          {count.to === "end" && left > 0 && <span>left</span>}
         </p>
       </div>
 
       {p !== "ended" && (
-        <div className="track" title={mounted ? `Ends ${formatDate(h.endAt)}` : undefined}>
-          <div className="bar" style={{ width: `${width}%` }} />
+        <div className="track" title={mounted ? (waitShare > 0 ? `Starts ${formatDate(h.startAt)} · Ends ${formatDate(h.endAt)}` : `Ends ${formatDate(h.endAt)}`) : undefined}>
+          <div className="bar" style={{ width: `${width}%` }}>
+            {waitShare > 0 && <div className="bar-wait" style={{ width: `${waitShare}%` }} />}
+          </div>
         </div>
       )}
 
       <div className="row-foot">
         <div className="dates">
+          {mounted && h.registerBy && <span>Register by {formatDate(h.registerBy)}</span>}
           <span>{mounted ? `Start ${formatDate(h.startAt)}` : " "}</span>
           <span>{mounted ? `Deadline ${formatDate(h.endAt)}` : ""}</span>
         </div>
