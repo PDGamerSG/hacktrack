@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Check, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { DragDropProvider } from "@dnd-kit/react";
+import { useSortable } from "@dnd-kit/react/sortable";
+import { move } from "@dnd-kit/helpers";
+import { Check, ExternalLink, GripVertical, Pencil, Trash2 } from "lucide-react";
 import { api, formatDate, useMounted, useNow } from "@/lib/client";
-import { countdown, DAY_MS, msLeft, phase, registrationLeft, shortLeftLabel, sortByDeadline, startsInLabel, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
+import { countdown, DAY_MS, mergeOrder, msLeft, phase, registrationLeft, shortLeftLabel, sortByDeadline, sortByPosition, startsInLabel, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
 import { sourceName } from "@/lib/catalog-sources";
 import { imageUrl } from "@/lib/images";
 import { HackathonForm } from "./hackathon-form";
@@ -21,12 +24,51 @@ const filters: { id: Filter; label: string }[] = [
   { id: "all", label: "All" },
 ];
 
+/** How the cards are sorted. Kept per device; the dragged order itself is shared. */
+type SortMode = "deadline" | "custom";
+const SORT_KEY = "hacktrack-timeline-sort";
+const sortListeners = new Set<() => void>();
+function subscribeSort(listener: () => void) {
+  sortListeners.add(listener);
+  return () => sortListeners.delete(listener);
+}
+const readSort = () => {
+  try {
+    const v = localStorage.getItem(SORT_KEY);
+    return v === "deadline" || v === "custom" ? v : null;
+  } catch {
+    return null;
+  }
+};
+function saveSort(mode: SortMode) {
+  try {
+    localStorage.setItem(SORT_KEY, mode);
+  } catch {
+    /* private mode: the choice lasts until reload */
+  }
+  sortListeners.forEach((l) => l());
+}
+
 export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { hackathons: Hackathon[]; serverNow: number; hasClaude: boolean; initialFilter?: string }) {
   const now = useNow(serverNow);
   const mounted = useMounted();
   const [filter, setFilter] = useState<Filter>(filters.some((f) => f.id === initialFilter) ? (initialFilter as Filter) : "open");
 
-  const sorted = sortByDeadline(hackathons, now);
+  const savedSort = useSyncExternalStore(subscribeSort, readSort, () => null);
+  const [sortOverride, setSortOverride] = useState<SortMode | null>(null);
+  const sortMode: SortMode = sortOverride ?? savedSort ?? (hackathons.some((h) => h.position !== undefined) ? "custom" : "deadline");
+  function chooseSort(mode: SortMode) {
+    setSortOverride(mode);
+    saveSort(mode);
+  }
+
+  // Positions from a drop not yet saved and refreshed. Cleared when fresh data arrives.
+  const [pending, setPending] = useState<{ base: Hackathon[]; positions: Record<string, number> } | null>(null);
+  const [orderError, setOrderError] = useState("");
+  const list = pending?.base === hackathons ? hackathons.map((h) => (h.id in pending.positions ? { ...h, position: pending.positions[h.id] } : h)) : hackathons;
+  const router = useRouter();
+
+  const sorted = sortMode === "custom" ? sortByPosition(list, now) : sortByDeadline(list, now);
   const visible = sorted.filter((h) => {
     const p = phase(h, now);
     if (filter === "open") return p !== "ended";
@@ -37,18 +79,45 @@ export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { 
     if (filter === "ended") return p === "ended";
     return true;
   });
+
+  async function saveOrder(visibleIds: string[]) {
+    const ids = mergeOrder(sorted.map((h) => h.id), visibleIds);
+    setPending({ base: hackathons, positions: Object.fromEntries(ids.map((id, i) => [id, i])) });
+    chooseSort("custom");
+    setOrderError("");
+    try {
+      await api("/api/hackathons/order", { method: "PUT", body: { ids } });
+      router.refresh();
+    } catch (e) {
+      setPending(null);
+      setOrderError(`${(e as Error).message} The order was not saved.`);
+    }
+  }
+
   const maxDays = Math.max(7, ...visible.map((h) => msLeft(h, now) / DAY_MS));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * maxDays));
 
   return (
     <div className="timeline">
-      <div className="chips scroll" role="tablist" aria-label="Filter hackathons">
-        {filters.map((f) => (
-          <button key={f.id} role="tab" aria-selected={filter === f.id} className={`chip ${filter === f.id ? "active" : ""}`} onClick={() => setFilter(f.id)}>
-            {f.label}
-          </button>
-        ))}
+      <div className="timeline-bar">
+        <div className="chips scroll" role="tablist" aria-label="Filter hackathons">
+          {filters.map((f) => (
+            <button key={f.id} role="tab" aria-selected={filter === f.id} className={`chip ${filter === f.id ? "active" : ""}`} onClick={() => setFilter(f.id)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <div className="segmented small" role="radiogroup" aria-label="Sort">
+          {(["deadline", "custom"] as const).map((mode) => (
+            <label key={mode}>
+              <input type="radio" name="timeline-sort" value={mode} checked={sortMode === mode} onChange={() => chooseSort(mode)} />
+              <span>{mode === "deadline" ? "By deadline" : "My order"}</span>
+            </label>
+          ))}
+        </div>
       </div>
+      <p className="muted hint">Drag a card by its handle to move it. The order is saved for everyone.</p>
+      {orderError && <p className="note error">{orderError}</p>}
 
       {visible.length === 0 ? (
         <div className="empty">
@@ -64,21 +133,31 @@ export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { 
               ))}
             </div>
           )}
-          <ol className="stack">
-            {visible.map((h) => (
-              <Row key={h.id} h={h} now={now} maxDays={maxDays} mounted={mounted} hasClaude={hasClaude} />
-            ))}
-          </ol>
+          <DragDropProvider
+            onDragEnd={(event) => {
+              if (event.canceled) return;
+              const ids = visible.map((h) => h.id);
+              const moved = move(ids, event);
+              if (moved.some((id, i) => id !== ids[i])) void saveOrder(moved);
+            }}
+          >
+            <ol className="stack">
+              {visible.map((h, index) => (
+                <Row key={h.id} h={h} index={index} now={now} maxDays={maxDays} mounted={mounted} hasClaude={hasClaude} />
+              ))}
+            </ol>
+          </DragDropProvider>
         </>
       )}
     </div>
   );
 }
 
-function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: number; maxDays: number; mounted: boolean; hasClaude: boolean }) {
+function Row({ h, index, now, maxDays, mounted, hasClaude }: { h: Hackathon; index: number; now: number; maxDays: number; mounted: boolean; hasClaude: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const { ref, handleRef, isDragSource } = useSortable({ id: h.id, index, disabled: editing });
   const [error, setError] = useState("");
   const left = msLeft(h, now);
   const p = phase(h, now);
@@ -117,8 +196,13 @@ function Row({ h, now, maxDays, mounted, hasClaude }: { h: Hackathon; now: numbe
   }
 
   return (
-    <li className={`row tone-${tone}`} aria-busy={busy}>
+    <li ref={ref} className={`row tone-${tone}${isDragSource ? " dragging" : ""}`} aria-busy={busy}>
       <div className="row-head">
+        {!editing && (
+          <button ref={handleRef} type="button" className="drag-handle" aria-label={`Move ${h.name}`} title="Drag to move">
+            <GripVertical size={16} aria-hidden />
+          </button>
+        )}
         <div className="row-title">
           <a href={h.url} target="_blank" rel="noreferrer" className="name">
             {h.name} <ExternalLink size={13} aria-hidden />

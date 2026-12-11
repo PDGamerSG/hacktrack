@@ -81,6 +81,22 @@ export async function updateHackathon(id: string, patch: Partial<HackathonInput>
   return result;
 }
 
+/** Saves the drag-and-drop order: each listed id gets its index as its position. */
+export async function reorderHackathons(ids: string[]) {
+  const { result } = await writeDatabase((db) => {
+    const index = new Map(ids.map((id, i) => [id, i]));
+    let changed = 0;
+    for (const h of db.hackathons) {
+      const position = index.get(h.id);
+      if (position === undefined || h.position === position) continue;
+      h.position = position;
+      changed++;
+    }
+    return changed;
+  });
+  return result;
+}
+
 export async function deleteHackathon(id: string) {
   const { result: removed } = await writeDatabase((db) => {
     const found = db.hackathons.find((h) => h.id === id);

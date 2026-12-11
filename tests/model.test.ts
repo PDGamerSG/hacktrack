@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countdown, DAY_MS, nextDue, reminderText, startsInLabel, parseHackathonInput, phase, reminderDue, shortLeftLabel, sortByDeadline, summarize, timeLeftLabel, type Hackathon } from "../src/lib/model.ts";
+import { countdown, DAY_MS, mergeOrder, nextDue, sortByPosition, reminderText, startsInLabel, parseHackathonInput, phase, reminderDue, shortLeftLabel, sortByDeadline, summarize, timeLeftLabel, type Hackathon } from "../src/lib/model.ts";
 
 const now = Date.parse("2026-12-01T12:00:00Z");
 const iso = (offsetDays: number) => new Date(now + offsetDays * DAY_MS).toISOString();
@@ -126,4 +126,20 @@ test("registration deadline is optional and must be before the end", () => {
   if (set.ok) assert.equal(set.value.registerBy, iso(1));
   assert.equal(parseHackathonInput({ ...base, registerBy: iso(5) }).ok, false);
   assert.equal(parseHackathonInput({ ...base, registerBy: "soon" }).ok, false);
+});
+
+test("dragged order: unplaced open first by deadline, then by position, ended last", () => {
+  const out = sortByPosition([
+    make({ id: "placed-1", endAt: iso(2), position: 1 }),
+    make({ id: "ended", endAt: iso(-1), position: 0 }),
+    make({ id: "new-far", endAt: iso(9) }),
+    make({ id: "placed-0", endAt: iso(20), position: 0 }),
+    make({ id: "new-near", endAt: iso(3) }),
+  ], now);
+  assert.deepEqual(out.map((h) => h.id), ["new-near", "new-far", "placed-0", "placed-1", "ended"]);
+});
+
+test("a reordered filtered subset keeps its slots in the full order", () => {
+  assert.deepEqual(mergeOrder(["a", "b", "c", "d", "e"], ["d", "b"]), ["a", "d", "c", "b", "e"]);
+  assert.deepEqual(mergeOrder(["a", "b", "c"], ["c", "a", "b"]), ["c", "a", "b"]);
 });

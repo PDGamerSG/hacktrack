@@ -22,6 +22,8 @@ export interface Hackathon {
   notes: string;
   /** Id of a picture attached to the notes, served at /api/images/<id>. Empty or missing when there is none. */
   notesImage?: string;
+  /** Place in the shared drag-and-drop order on the timeline. Missing until someone drags. */
+  position?: number;
   /** "manual", or the catalog source id the hackathon came from. */
   source: string;
   createdAt: string;
@@ -133,6 +135,32 @@ export function sortByDeadline(list: Hackathon[], now = Date.now()) {
     if (ea !== eb) return ea ? 1 : -1;
     return ea ? time(b.endAt) - time(a.endAt) : time(a.endAt) - time(b.endAt);
   });
+}
+
+/**
+ * The shared order people set by dragging. Open hackathons nobody has placed yet
+ * come first by deadline, then placed ones by position; ended ones stay last.
+ */
+export function sortByPosition(list: Hackathon[], now = Date.now()) {
+  const byDeadline = sortByDeadline(list, now);
+  const rank = new Map(byDeadline.map((h, i) => [h.id, i]));
+  return byDeadline.sort((a, b) => {
+    const ea = phase(a, now) === "ended", eb = phase(b, now) === "ended";
+    if (ea !== eb) return ea ? 1 : -1;
+    const pa = a.position ?? -Infinity, pb = b.position ?? -Infinity;
+    if (pa !== pb) return pa < pb ? -1 : 1;
+    return rank.get(a.id)! - rank.get(b.id)!;
+  });
+}
+
+/**
+ * Puts a reordered subset (the cards visible under a filter) back into the full order:
+ * the subset keeps the slots it held, in its new order, and every other id stays put.
+ */
+export function mergeOrder(fullIds: string[], reorderedSubset: string[]) {
+  const subset = new Set(reorderedSubset);
+  const next = [...reorderedSubset];
+  return fullIds.map((id) => (subset.has(id) ? next.shift()! : id));
 }
 
 /**

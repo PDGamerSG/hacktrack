@@ -9,7 +9,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
   return (
     <section>
       <h1>Days left</h1>
-      <p className="muted">Nearest deadline first. Each bar shows the time left until the submission deadline.</p>
+      <p className="muted">Each bar shows the time left until the submission deadline. Sort by deadline, or drag the cards into your own order.</p>
       <Timeline
         hackathons={db.hackathons}
         serverNow={requestTime()}

@@ -413,3 +413,21 @@ fieldset.when legend { font-size: 0.9rem; padding: 0; margin-bottom: 6px; }
   height: 100%; flex: none;
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent-fill) 35%, var(--surface)) 0 5px, color-mix(in srgb, var(--accent-fill) 18%, var(--surface)) 5px 10px);
 }
+
+/* Drag-and-drop order on the timeline */
+.timeline-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin: 14px 0 6px; }
+.timeline-bar .chips { margin-top: 0; margin-bottom: 0; min-width: 0; }
+.segmented.small { padding: 3px; }
+.segmented.small span { padding: 5px 11px; font-size: 0.82rem; }
+.hint { font-size: 0.8rem; margin: 0 0 6px; }
+.drag-handle {
+  flex: none; display: grid; place-items: center; width: 28px; height: 32px; margin: -4px -4px 0 -6px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--subtle);
+  cursor: grab; touch-action: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.drag-handle:active { cursor: grabbing; }
+@media (hover: hover) and (pointer: fine) { .drag-handle:hover { color: var(--ink); background: var(--inset); } }
+.row-head .row-title { flex: 1; }
+.row.dragging { box-shadow: 0 10px 28px rgb(0 0 0 / 0.18); border-color: var(--accent); z-index: 1; }
+@media (max-width: 640px) { .timeline-bar { margin-bottom: 4px; } .timeline-bar .chips.scroll { flex: 1 0 calc(100% + 32px); } }
