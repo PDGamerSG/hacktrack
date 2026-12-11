@@ -1,8 +1,13 @@
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { passwordRequired } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in · Hacktrack" };
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  await connection();
+  if (!passwordRequired()) redirect("/");
   return (
     <main className="login">
       <div className="card">

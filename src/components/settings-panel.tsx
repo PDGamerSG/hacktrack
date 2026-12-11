@@ -23,7 +23,7 @@ function deviceLabel() {
   return `${browser} on ${os}`;
 }
 
-export function SettingsPanel({ initialKey, vapidKey, deviceCount }: { initialKey: KeyState; vapidKey: string; deviceCount: number }) {
+export function SettingsPanel({ initialKey, vapidKey, deviceCount, signedIn }: { initialKey: KeyState; vapidKey: string; deviceCount: number; signedIn: boolean }) {
   const [key, setKey] = useState(initialKey);
   const [keyInput, setKeyInput] = useState("");
   const [keyBusy, setKeyBusy] = useState(false);
@@ -175,10 +175,12 @@ export function SettingsPanel({ initialKey, vapidKey, deviceCount }: { initialKe
         {keyMsg && <p className="note">{keyMsg}</p>}
       </section>
 
-      <section className="card">
-        <h2><LogOut size={18} /> Session</h2>
-        <button className="button secondary" onClick={signOut}>Sign out</button>
-      </section>
+      {signedIn && (
+        <section className="card">
+          <h2><LogOut size={18} /> Session</h2>
+          <button className="button secondary" onClick={signOut}>Sign out</button>
+        </section>
+      )}
     </div>
   );
 }

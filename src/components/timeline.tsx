@@ -6,11 +6,15 @@ import { useState, useSyncExternalStore } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { move } from "@dnd-kit/helpers";
-import { Check, ExternalLink, GripVertical, Pencil, Trash2 } from "lucide-react";
+import { Check, ExternalLink, GripVertical, ListChecks, Pencil, Trash2, UserRound } from "lucide-react";
 import { api, formatDate, useMounted, useNow } from "@/lib/client";
 import { countdown, DAY_MS, mergeOrder, msLeft, phase, registrationLeft, shortLeftLabel, sortByDeadline, sortByPosition, startsInLabel, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
 import { sourceName } from "@/lib/catalog-sources";
 import { imageUrl } from "@/lib/images";
+import { stepProgress } from "@/lib/workflow";
+import { ticketCounts } from "@/lib/tickets";
+import { checkpointStatus } from "@/lib/rules";
+import { CheckinBadge } from "./checkins-panel";
 import { HackathonForm } from "./hackathon-form";
 
 type Filter = "open" | "live" | "upcoming" | "not_submitted" | "submitted" | "ended" | "all";
@@ -169,6 +173,10 @@ function Row({ h, index, now, maxDays, mounted, hasClaude }: { h: Hackathon; ind
   // Share of the bar spent waiting for the start, drawn striped.
   const waitShare = count.to === "start" && left > 0 ? Math.min(100, (count.ms / left) * 100) : 0;
   const reg = registrationLeft(h, now);
+  const progress = stepProgress(h.steps);
+  const linkCount = h.links?.length ?? 0;
+  const openTickets = ticketCounts(h.tickets).open;
+  const lateCheckpoints = h.status === "submitted" ? 0 : checkpointStatus(h, now).late.length;
 
   async function patch(body: Record<string, unknown>) {
     setBusy(true);
@@ -217,6 +225,20 @@ function Row({ h, index, now, maxDays, mounted, hasClaude }: { h: Hackathon; ind
             {p === "live" && <span className="tag live">Live</span>}
             {h.status === "submitted" && <span className="tag done">Submitted</span>}
             {p === "ended" && h.status !== "submitted" && <span className="tag missed">Not submitted</span>}
+            <CheckinBadge h={h} now={now} mounted={mounted} />
+            {mounted && lateCheckpoints > 0 && (
+              <span className="tag warn" title="Checkpoints passed without a tick on the hackathon's page">
+                {lateCheckpoints} checkpoint{lateCheckpoints === 1 ? "" : "s"} behind
+              </span>
+            )}
+            {h.captain && (
+              <span className="tag" title="Captain">
+                <UserRound size={12} aria-hidden /> {h.captain}
+              </span>
+            )}
+            {h.outcome?.result === "won" && <span className="tag live">Won{h.outcome.prize ? ` ${h.outcome.prize}` : ""}</span>}
+            {h.outcome?.result === "finalist" && <span className="tag done">Finalist</span>}
+            {h.payout && h.payout.stage !== "paid" && h.outcome?.result === "won" && <span className="tag warn">Prize not paid</span>}
           </span>
         </div>
         <p className="row-left" aria-label={countText} title={countText}>
@@ -241,6 +263,18 @@ function Row({ h, index, now, maxDays, mounted, hasClaude }: { h: Hackathon; ind
           <span>{mounted ? `Deadline ${formatDate(h.endAt)}` : ""}</span>
         </div>
         <div className="row-actions">
+          <Link className="button small outline steps-link" href={`/hackathons/${h.id}`} title="Workflow steps, tickets and links">
+            <ListChecks size={14} aria-hidden />
+            {progress.total ? (
+              <>
+                Steps <span className="count">{progress.done}/{progress.total}</span>
+              </>
+            ) : (
+              "Steps & tickets"
+            )}
+            {openTickets > 0 && <span className="count">· {openTickets} ticket{openTickets === 1 ? "" : "s"}</span>}
+            {linkCount > 0 && <span className="count">· {linkCount} link{linkCount === 1 ? "" : "s"}</span>}
+          </Link>
           <button
             className={`button small ${h.status === "submitted" ? "success" : "outline"}`}
             aria-pressed={h.status === "submitted"}

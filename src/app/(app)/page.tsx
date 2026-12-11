@@ -32,7 +32,7 @@ export default async function AddPage({ searchParams }: { searchParams: Promise<
       </div>
       <section className="card">
         <h1>Add a hackathon</h1>
-        <p className="muted lead">Paste the link, then set when it starts and ends. Everyone who signs in sees it.</p>
+        <p className="muted lead">Paste the link, then set when it starts and ends. Everyone using Hacktrack sees it.</p>
         <HackathonForm hasClaude={hasClaude} initialUrl={typeof params.url === "string" ? params.url : ""} />
       </section>
     </>

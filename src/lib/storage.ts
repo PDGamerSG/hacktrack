@@ -109,14 +109,28 @@ export async function updateDoc<T, R = void>(
   change: (doc: T) => R | Promise<R>,
 ): Promise<{ doc: T; result: R }> {
   const sql = postgresConnection();
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const { data, version } = await load<T>(name, sql);
-    const doc = data ?? fallback();
-    const result = await change(doc);
-    if (await save(name, doc, version, sql)) return { doc, result };
-    if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 300));
-  }
-  throw new Error("Could not save after several attempts. Try again.");
+  const attempt = async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { data, version } = await load<T>(name, sql);
+      const doc = data ?? fallback();
+      const result = await change(doc);
+      if (await save(name, doc, version, sql)) return { doc, result };
+      if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 300));
+    }
+    throw new Error("Could not save after several attempts. Try again.");
+  };
+  return sql || blobEnabled() ? attempt() : inTurn(attempt);
+}
+
+let fileQueue: Promise<unknown> = Promise.resolve();
+/**
+ * Local files have no revision check, so two writes at once would lose one of them.
+ * In this process they take turns instead.
+ */
+function inTurn<T>(task: () => Promise<T>): Promise<T> {
+  const run = fileQueue.then(task, task);
+  fileQueue = run.catch(() => undefined);
+  return run;
 }
 
 /** Writes a document that must not exist yet. */

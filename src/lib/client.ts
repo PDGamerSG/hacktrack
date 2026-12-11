@@ -2,10 +2,32 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+export const DEVICE_KEY = "hacktrack-device";
+export const MEMBER_KEY = "hacktrack-member";
+
+/** A random id for this browser, made once. Votes and history tell devices apart by it. */
+export function deviceId() {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+
+/** Who this device says it is: sent with every change so history can name them. */
+function whoHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  return {
+    "x-hacktrack-device": deviceId(),
+    "x-hacktrack-member": encodeURIComponent(localStorage.getItem(MEMBER_KEY) ?? ""),
+  };
+}
+
 export async function api<T = unknown>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const response = await fetch(path, {
     method: init?.method ?? (init?.body ? "POST" : "GET"),
-    headers: init?.body ? { "Content-Type": "application/json" } : undefined,
+    headers: { ...whoHeaders(), ...(init?.body ? { "Content-Type": "application/json" } : {}) },
     body: init?.body ? JSON.stringify(init.body) : undefined,
   });
   const data = (await response.json().catch(() => ({}))) as T & { error?: string };

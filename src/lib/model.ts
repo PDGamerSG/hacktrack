@@ -1,5 +1,11 @@
 import { safeUrl } from "./catalog.ts";
 import { isImageId } from "./images.ts";
+import type { Checkin } from "./checkins.ts";
+import type { Outcome, Payout, Retro } from "./results.ts";
+import type { CheckpointMark, PrizeTrack, Rules, SubmissionStage } from "./rules.ts";
+import type { Member } from "./team.ts";
+import type { Ticket } from "./tickets.ts";
+import type { HackathonLink, Step } from "./workflow.ts";
 
 export const DAY_MS = 86_400_000;
 export const REMINDER_OPTIONS = [0, 1, 2, 3, 7] as const;
@@ -24,6 +30,34 @@ export interface Hackathon {
   notesImage?: string;
   /** Place in the shared drag-and-drop order on the timeline. Missing until someone drags. */
   position?: number;
+  /** Workflow steps by stage. Missing until the first one is added. */
+  steps?: Step[];
+  /** Repository, posts, submission documents and other links. Missing until the first one is added. */
+  links?: HackathonLink[];
+  /** Work items anyone can pick up. Missing until the first one is added. */
+  tickets?: Ticket[];
+  /** Last ticket number handed out, so numbers are never reused after a delete. */
+  ticketSeq?: number;
+  /** The one team member who answers for this hackathon: check-ins, submission. */
+  captain?: string;
+  /** Short status updates: health, blockers, help needed. Oldest first. */
+  checkins?: Checkin[];
+  /** What the rules say: judging criteria, eligibility, video limit, who can submit. */
+  rules?: Rules;
+  /** Prizes and sponsor tracks, and which ones the team is going for. */
+  tracks?: PrizeTrack[];
+  /** Checkpoints ticked off, by checkpoint id. */
+  checkpoints?: Record<string, CheckpointMark>;
+  /** How far the submission got. Missing: not started. */
+  submission?: SubmissionStage;
+  /** The submitted video is a placeholder that still has to be replaced. */
+  placeholderVideo?: boolean;
+  /** The result once judging is over. */
+  outcome?: Outcome;
+  /** Prize money: who claims it, how far the claim got, and how it is split. */
+  payout?: Payout;
+  /** What went well, what to change. Its action items are tickets. */
+  retro?: Retro;
   /** "manual", or the catalog source id the hackathon came from. */
   source: string;
   createdAt: string;
@@ -42,14 +76,17 @@ export interface Database {
   version: 1;
   hackathons: Hackathon[];
   subscriptions: PushSubscriptionRecord[];
-  settings: { anthropicApiKey: string };
+  /** The people who use Hacktrack. Names on tickets, steps and check-ins come from here. */
+  team: Member[];
+  settings: { anthropicApiKey: string; discordWebhook: string };
 }
 
 export const emptyDatabase = (): Database => ({
   version: 1,
   hackathons: [],
   subscriptions: [],
-  settings: { anthropicApiKey: "" },
+  team: [],
+  settings: { anthropicApiKey: "", discordWebhook: "" },
 });
 
 const time = (value: string) => (value ? Date.parse(value) : NaN);
