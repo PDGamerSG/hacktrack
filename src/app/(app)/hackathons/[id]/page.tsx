@@ -1,3 +1,4 @@
+import { resolveAi } from "@/lib/ai-providers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -36,7 +37,7 @@ export default async function HackathonPage({ params }: Props) {
       hackathon={hackathon}
       retroTickets={retroTickets}
       serverNow={now}
-      hasClaude={Boolean(db.settings.anthropicApiKey || process.env.ANTHROPIC_API_KEY)}
+      hasAi={Boolean(resolveAi(db.settings))}
     />
   );
 }

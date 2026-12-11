@@ -20,7 +20,7 @@ import { PersonSelect } from "./team";
 import type { Run, Saved } from "./workspace";
 
 /** Everything about winning: where the submission stands, timing checkpoints, the rules, and prize tracks. */
-export function PlanPanel({ h, busy, run, serverNow, hasClaude }: { h: Hackathon; busy: string; run: Run; serverNow: number; hasClaude: boolean }) {
+export function PlanPanel({ h, busy, run, serverNow, hasAi }: { h: Hackathon; busy: string; run: Run; serverNow: number; hasAi: boolean }) {
   return (
     <section className="card ws-section plan" aria-labelledby="plan-title">
       <div className="ws-section-head">
@@ -30,7 +30,7 @@ export function PlanPanel({ h, busy, run, serverNow, hasClaude }: { h: Hackathon
       </div>
       <SubmissionStatus h={h} busy={busy} run={run} />
       <Checkpoints h={h} busy={busy} run={run} serverNow={serverNow} />
-      <RulesCard h={h} busy={busy} run={run} hasClaude={hasClaude} />
+      <RulesCard h={h} busy={busy} run={run} hasAi={hasAi} />
       <Tracks h={h} busy={busy} run={run} />
     </section>
   );
@@ -125,7 +125,7 @@ function Checkpoints({ h, busy, run, serverNow }: { h: Hackathon; busy: string; 
   );
 }
 
-function RulesCard({ h, busy, run, hasClaude }: { h: Hackathon; busy: string; run: Run; hasClaude: boolean }) {
+function RulesCard({ h, busy, run, hasAi }: { h: Hackathon; busy: string; run: Run; hasAi: boolean }) {
   const rules: Rules = { ...emptyRules(), ...h.rules };
   const [draft, setDraft] = useState<Rules | null>(null);
   const r = draft ?? rules;
@@ -150,11 +150,11 @@ function RulesCard({ h, busy, run, hasClaude }: { h: Hackathon; busy: string; ru
           <Scale size={15} aria-hidden /> Rules and judging
         </h3>
         <span className="plan-actions">
-          {hasClaude && (
+          {hasAi && (
             <button
               className="button small ghost"
               disabled={busy === "extract"}
-              title="Claude reads the hackathon page and fills in what is empty here"
+              title="Your AI service reads the hackathon page and fills in what is empty here"
               onClick={() => run("extract", () => api<Saved>(`/api/hackathons/${h.id}/rules/extract`, { method: "POST" }))}
             >
               {busy === "extract" ? <Loader2 className="spin" size={14} /> : <Sparkles size={14} />} Read the rules

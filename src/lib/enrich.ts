@@ -1,8 +1,11 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { load } from "cheerio";
 import { z } from "zod";
+import { askModel } from "./ai.ts";
+import { shortName, type AiConfig } from "./ai-providers.ts";
 import { canonicalEventUrl, safeUrl, type CatalogEvent } from "./catalog.ts";
+import { PRIVATE_HOST } from "./hosts.ts";
+
+export { PRIVATE_HOST };
 
 export interface EnrichResult {
   name: string;
@@ -12,11 +15,12 @@ export interface EnrichResult {
   notes: string;
   source: string;
   /** How the details were found. */
-  via: "catalog" | "claude" | "page" | "none";
+  via: "catalog" | "ai" | "page" | "none";
+  /** With via "ai": which service read the page, e.g. "Gemini". */
+  by?: string;
   warning: string;
 }
 
-export const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|\[?::1\]?|\[?f[cd])/i;
 
 const toIso = (value: string) => {
   if (!value) return "";
@@ -109,35 +113,24 @@ const Extracted = z.object({
   summary: z.string().describe("Two or three short lines: theme, prizes, format/location, team size. Plain text."),
 });
 
-async function askClaude(apiKey: string, url: string, page: PageInfo | null) {
-  const client = new Anthropic({ apiKey, timeout: 45_000, maxRetries: 1 });
+/** Asks the configured AI service. Without our own copy of the page, only Claude can fetch it. */
+async function askAi(config: AiConfig, url: string, page: PageInfo | null) {
   const today = new Date().toISOString();
   const pageText = page
     ? `Title: ${page.title}\nMeta description: ${page.description}\nStructured data start: ${page.startDate}\nStructured data end: ${page.endDate}\n\nPage text:\n${page.text}`
     : "The page could not be downloaded. Use the web_fetch tool to read it.";
-  const response = await client.beta.messages.parse({
-    model: "claude-opus-5-5",
-    max_tokens: 4000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "low", format: betaZodOutputFormat(Extracted) },
-    ...(page ? {} : { tools: [{ type: "web_fetch_20260209" as const, name: "web_fetch" as const, max_uses: 2 }] }),
+  return askModel(config, {
+    schema: Extracted,
+    maxTokens: 4000,
+    timeoutMs: 45_000,
+    webFetch: !page,
     system:
       "You extract hackathon details from a web page for a deadline tracker. Report only what the page states. When a time has no time zone, assume the organizer's stated zone, else UTC. If only a date is given for the deadline, use 23:59 that day. Prefer the project submission deadline over the event's last day when both exist.",
-    messages: [
-      {
-        role: "user",
-        content: `Current time: ${today}\nHackathon link: ${url}\n\n${pageText}`,
-      },
-    ],
+    prompt: `Current time: ${today}\nHackathon link: ${url}\n\n${pageText}`,
   });
-  if (response.stop_reason === "refusal") throw new Error("Claude declined to read this page.");
-  const out = response.parsed_output;
-  if (!out) throw new Error("Claude returned no details.");
-  return out;
 }
 
-export async function enrichUrl(url: string, apiKey: string, catalog: CatalogEvent[]): Promise<EnrichResult> {
+export async function enrichUrl(url: string, ai: AiConfig | null, catalog: CatalogEvent[]): Promise<EnrichResult> {
   if (!safeUrl(url)) throw new Error("Enter a valid http(s) link.");
   const known = matchCatalog(url, catalog);
   let page: PageInfo | null = null;
@@ -148,9 +141,10 @@ export async function enrichUrl(url: string, apiKey: string, catalog: CatalogEve
     pageError = error instanceof Error ? error.message : "The page could not be read.";
   }
 
-  if (apiKey) {
+  // Only Claude can fetch a page itself; other services need our copy of it.
+  if (ai && (page || ai.provider === "anthropic")) {
     try {
-      const out = await askClaude(apiKey, url, page);
+      const out = await askAi(ai, url, page);
       const fallback = known ? fromCatalogEvent(known) : null;
       const endAt = toIso(out.end_at) || fallback?.endAt || "";
       return {
@@ -160,20 +154,12 @@ export async function enrichUrl(url: string, apiKey: string, catalog: CatalogEve
         registerBy: regBefore(toIso(out.registration_end) || fallback?.registerBy || "", endAt),
         notes: out.summary.slice(0, 1500) || fallback?.notes || "",
         source: fallback?.source ?? "manual",
-        via: "claude",
+        via: "ai",
+        by: shortName(ai.provider),
         warning: "",
       };
     } catch (error) {
-      const reason =
-        error instanceof Anthropic.AuthenticationError
-          ? "The Claude API key was rejected."
-          : error instanceof Anthropic.RateLimitError
-            ? "Claude is rate limited right now."
-            : error instanceof Anthropic.APIError
-              ? `Claude API error ${error.status ?? ""}.`.trim()
-              : error instanceof Error
-                ? error.message
-                : "Claude could not read the page.";
+      const reason = error instanceof Error ? error.message : `${shortName(ai.provider)} could not read the page.`;
       if (known) return { ...fromCatalogEvent(known), warning: `${reason} Used saved listing details instead.` };
       if (page) return { ...basic(page), warning: `${reason} Filled what the page states; check the dates.` };
       throw new Error(`${reason} ${pageError}`.trim());
@@ -184,7 +170,7 @@ export async function enrichUrl(url: string, apiKey: string, catalog: CatalogEve
   if (page)
     return {
       ...basic(page),
-      warning: page.endDate ? "" : "No dates found on the page. Add a Claude API key in Settings for smarter auto-fill, or enter dates by hand.",
+      warning: page.endDate ? "" : "No dates found on the page. Add an AI key in Settings (Claude, ChatGPT, Gemini or others) for smarter auto-fill, or enter dates by hand.",
     };
   throw new Error(pageError || "The page could not be read.");
 }

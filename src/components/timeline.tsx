@@ -53,7 +53,7 @@ function saveSort(mode: SortMode) {
   sortListeners.forEach((l) => l());
 }
 
-export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { hackathons: Hackathon[]; serverNow: number; hasClaude: boolean; initialFilter?: string }) {
+export function Timeline({ hackathons, serverNow, hasAi, initialFilter }: { hackathons: Hackathon[]; serverNow: number; hasAi: boolean; initialFilter?: string }) {
   const now = useNow(serverNow);
   const mounted = useMounted();
   const [filter, setFilter] = useState<Filter>(filters.some((f) => f.id === initialFilter) ? (initialFilter as Filter) : "open");
@@ -147,7 +147,7 @@ export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { 
           >
             <ol className="stack">
               {visible.map((h, index) => (
-                <Row key={h.id} h={h} index={index} now={now} maxDays={maxDays} mounted={mounted} hasClaude={hasClaude} />
+                <Row key={h.id} h={h} index={index} now={now} maxDays={maxDays} mounted={mounted} hasAi={hasAi} />
               ))}
             </ol>
           </DragDropProvider>
@@ -157,7 +157,7 @@ export function Timeline({ hackathons, serverNow, hasClaude, initialFilter }: { 
   );
 }
 
-function Row({ h, index, now, maxDays, mounted, hasClaude }: { h: Hackathon; index: number; now: number; maxDays: number; mounted: boolean; hasClaude: boolean }) {
+function Row({ h, index, now, maxDays, mounted, hasAi }: { h: Hackathon; index: number; now: number; maxDays: number; mounted: boolean; hasAi: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -304,7 +304,7 @@ function Row({ h, index, now, maxDays, mounted, hasClaude }: { h: Hackathon; ind
       {error && <p className="note error">{error}</p>}
       {editing && (
         <div className="edit">
-          <HackathonForm existing={h} hasClaude={hasClaude} onDone={() => setEditing(false)} />
+          <HackathonForm existing={h} hasAi={hasAi} onDone={() => setEditing(false)} />
         </div>
       )}
     </li>

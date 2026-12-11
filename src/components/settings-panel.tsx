@@ -1,14 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, BellOff, KeyRound, Loader2, LogOut, Send } from "lucide-react";
+import { Bell, BellOff, KeyRound, Loader2, LogOut, PlugZap, Send } from "lucide-react";
+import { AI_PROVIDERS, PROVIDER_INFO, type AiProvider, type AiStatus } from "@/lib/ai-providers";
 import { api } from "@/lib/client";
 
-interface KeyState {
-  hasKey: boolean;
-  keySource: "saved" | "server" | "none";
-  keyHint: string;
-}
 
 function base64UrlToBytes(value: string) {
   const padded = (value + "=".repeat((4 - (value.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
@@ -23,12 +19,7 @@ function deviceLabel() {
   return `${browser} on ${os}`;
 }
 
-export function SettingsPanel({ initialKey, vapidKey, deviceCount, signedIn }: { initialKey: KeyState; vapidKey: string; deviceCount: number; signedIn: boolean }) {
-  const [key, setKey] = useState(initialKey);
-  const [keyInput, setKeyInput] = useState("");
-  const [keyBusy, setKeyBusy] = useState(false);
-  const [keyMsg, setKeyMsg] = useState("");
-
+export function SettingsPanel({ initialAi, vapidKey, deviceCount, signedIn }: { initialAi: AiStatus; vapidKey: string; deviceCount: number; signedIn: boolean }) {
   const [support, setSupport] = useState<"checking" | "ok" | "unsupported" | "ios-install">("checking");
   const [endpoint, setEndpoint] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
@@ -48,20 +39,6 @@ export function SettingsPanel({ initialKey, vapidKey, deviceCount, signedIn }: {
       if (sub) setEndpoint(sub.endpoint);
     })().catch(() => setSupport("unsupported"));
   }, []);
-
-  async function saveKey(value: string) {
-    setKeyBusy(true);
-    setKeyMsg("");
-    try {
-      setKey(await api<KeyState>("/api/settings", { method: "PUT", body: { anthropicApiKey: value } }));
-      setKeyInput("");
-      setKeyMsg(value ? "Saved. Auto-fill now uses Claude." : "Removed.");
-    } catch (e) {
-      setKeyMsg((e as Error).message);
-    } finally {
-      setKeyBusy(false);
-    }
-  }
 
   async function enablePush() {
     setPushBusy(true);
@@ -152,29 +129,7 @@ export function SettingsPanel({ initialKey, vapidKey, deviceCount, signedIn }: {
         <p className="muted small">{deviceCount} device{deviceCount === 1 ? "" : "s"} subscribed in total.</p>
       </section>
 
-      <section className="card">
-        <h2><KeyRound size={18} /> Claude API key</h2>
-        <p className="muted">Optional. With a key, Auto-fill sends the hackathon page to Claude to read the name, start, deadline and prizes. The key is stored on the server and never shown again.</p>
-        <p>
-          Status:{" "}
-          {key.keySource === "saved" ? `saved (${key.keyHint})` : key.keySource === "server" ? "set by the server environment" : "not set"}
-        </p>
-        <form
-          className="url-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void saveKey(keyInput);
-          }}
-        >
-          <input type="password" autoComplete="off" placeholder="sk-ant-…" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} aria-label="Claude API key" />
-          <button className="button primary" disabled={keyBusy || !keyInput}>Save key</button>
-          {key.keySource === "saved" && (
-            <button type="button" className="button ghost" onClick={() => saveKey("")} disabled={keyBusy}>Remove</button>
-          )}
-        </form>
-        {keyMsg && <p className="note">{keyMsg}</p>}
-      </section>
-
+      <AiCard initial={initialAi} />
       {signedIn && (
         <section className="card">
           <h2><LogOut size={18} /> Session</h2>
@@ -182,5 +137,154 @@ export function SettingsPanel({ initialKey, vapidKey, deviceCount, signedIn }: {
         </section>
       )}
     </div>
+  );
+}
+
+/** Which AI service reads hackathon pages: Claude, ChatGPT, Gemini, Azure, Bedrock, AI Gateway or any OpenAI-compatible API. */
+function AiCard({ initial }: { initial: AiStatus }) {
+  const [status, setStatus] = useState(initial);
+  const [provider, setProvider] = useState<AiProvider>(initial.provider);
+  const [form, setForm] = useState({ apiKey: "", secretKey: "", model: initial.source === "saved" ? initial.model : "", endpoint: initial.endpoint, region: initial.region || "us-east-1" });
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const info = PROVIDER_INFO[provider];
+  // The saved key can be kept when only the model or endpoint changes.
+  const keepsKey = status.source === "saved" && status.provider === provider;
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+
+  async function call(key: string, request: () => Promise<string>) {
+    setBusy(key);
+    setMsg(null);
+    try {
+      setMsg({ kind: "ok", text: await request() });
+    } catch (e) {
+      setMsg({ kind: "error", text: (e as Error).message });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const save = () =>
+    call("save", async () => {
+      const next = await api<AiStatus>("/api/settings", { method: "PUT", body: { ai: { provider, ...form } } });
+      setStatus(next);
+      setForm((f) => ({ ...f, apiKey: "", secretKey: "" }));
+      return `Saved. Auto-fill and “Read the rules” now use ${next.label} (${next.model}). Press Test to check it.`;
+    });
+
+  return (
+    <section className="card">
+      <h2>
+        <KeyRound size={18} /> AI for auto-fill
+      </h2>
+      <p className="muted">
+        Optional. With an AI service set up, Auto-fill sends the hackathon page to it to read the name, start, deadline and prizes, and “Read the rules” fills the submission plan. Keys are stored on the server and never shown again.
+      </p>
+      <p>
+        Status:{" "}
+        {status.configured ? (
+          <>
+            {status.label}, {status.model}
+            {status.source === "saved" ? ` (key ${status.keyHint})` : " (set by the server environment)"}
+          </>
+        ) : (
+          "not set"
+        )}
+      </p>
+      <form
+        className="ai-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <label>
+          <span>Service</span>
+          <select value={provider} onChange={(e) => setProvider(e.target.value as AiProvider)}>
+            {AI_PROVIDERS.map((p) => (
+              <option key={p} value={p}>
+                {PROVIDER_INFO[p].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted small">
+          {info.help}
+          {info.keyUrl && (
+            <>
+              {" "}
+              <a href={info.keyUrl} target="_blank" rel="noreferrer">
+                Get a key
+              </a>
+            </>
+          )}
+        </p>
+        <label>
+          <span>{info.keyLabel}</span>
+          <input type="password" autoComplete="off" placeholder={keepsKey ? "Leave empty to keep the saved key" : info.keyPlaceholder} value={form.apiKey} onChange={set("apiKey")} />
+        </label>
+        {info.secret && (
+          <label>
+            <span>Secret access key (only with an access key ID)</span>
+            <input type="password" autoComplete="off" placeholder={keepsKey && status.iamKeys ? "Leave empty to keep the saved secret" : "Leave empty when using a Bedrock API key"} value={form.secretKey} onChange={set("secretKey")} />
+          </label>
+        )}
+        {info.endpoint && (
+          <label>
+            <span>{info.endpoint.label}</span>
+            <input autoComplete="off" placeholder={info.endpoint.placeholder} value={form.endpoint} onChange={set("endpoint")} />
+          </label>
+        )}
+        {info.region && (
+          <label>
+            <span>AWS region</span>
+            <input autoComplete="off" placeholder="us-east-1" value={form.region} onChange={set("region")} />
+          </label>
+        )}
+        <label>
+          <span>
+            {info.modelLabel}
+            {info.defaultModel ? " (optional)" : ""}
+          </span>
+          <input autoComplete="off" placeholder={info.defaultModel ? `Default: ${info.defaultModel}` : info.modelPlaceholder} value={form.model} onChange={set("model")} />
+        </label>
+        <div className="row-actions">
+          <button className="button primary" disabled={busy === "save" || (!form.apiKey && !keepsKey)}>
+            {busy === "save" ? <Loader2 className="spin" size={16} /> : null} Save
+          </button>
+          {status.configured && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy === "test"}
+              onClick={() =>
+                call("test", async () => {
+                  const r = await api<{ label: string; model: string; ms: number }>("/api/settings/ai", { method: "POST" });
+                  return `Working: ${r.label} (${r.model}) answered in ${(r.ms / 1000).toFixed(1)} s.`;
+                })
+              }
+            >
+              {busy === "test" ? <Loader2 className="spin" size={16} /> : <PlugZap size={16} />} Test
+            </button>
+          )}
+          {status.source === "saved" && (
+            <button
+              type="button"
+              className="button ghost"
+              disabled={busy === "remove"}
+              onClick={() =>
+                call("remove", async () => {
+                  setStatus(await api<AiStatus>("/api/settings", { method: "PUT", body: { ai: null } }));
+                  return "Removed.";
+                })
+              }
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </form>
+      {msg && <p className={`note${msg.kind === "error" ? " error" : ""}`}>{msg.text}</p>}
+    </section>
   );
 }

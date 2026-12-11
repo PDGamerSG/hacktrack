@@ -1,3 +1,4 @@
+import { resolveAi } from "@/lib/ai-providers";
 import { connection } from "next/server";
 import { Timeline } from "@/components/timeline";
 import { readDatabase } from "@/lib/db";
@@ -13,7 +14,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
       <Timeline
         hackathons={db.hackathons}
         serverNow={requestTime()}
-        hasClaude={Boolean(db.settings.anthropicApiKey || process.env.ANTHROPIC_API_KEY)}
+        hasAi={Boolean(resolveAi(db.settings))}
         initialFilter={params.filter}
       />
     </section>
