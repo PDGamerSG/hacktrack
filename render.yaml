@@ -1,0 +1,67 @@
+# Render Blueprint for Hacktrack. Render creates or updates these services
+# from this file on every push to main.
+services:
+  - type: web
+    name: hacktrack
+    runtime: node
+    plan: starter
+    region: virginia # Next to the Neon Postgres database (aws us-east-1).
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci && npm run build
+    startCommand: npx next start --hostname 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    domains:
+      - hackathon.pallabdas.me
+      - hack.pallabdas.me
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: APP_ENV
+        value: production # Storage rows are keyed by this; must match the Vercel data.
+      - key: APP_URL
+        value: https://hackathon.pallabdas.me # Links in push, email and calendar events.
+      - key: DATABASE_URL
+        sync: false
+      - key: SITE_PASSWORD
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: ANTHROPIC_API_KEY # Optional, like the four below.
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_CALENDAR_ID
+        sync: false
+
+  # Replaces the Vercel cron: once a day at 03:30 UTC, pull new hackathons and send due reminders.
+  - type: cron
+    name: hacktrack-daily
+    runtime: node
+    plan: starter
+    region: virginia
+    branch: main
+    schedule: "30 3 * * *"
+    buildCommand: "true"
+    startCommand: 'curl -fsS --max-time 600 -H "Authorization: Bearer $CRON_SECRET" http://$WEB_HOSTPORT/api/cron/daily'
+    envVars:
+      - key: CRON_SECRET
+        fromService:
+          type: web
+          name: hacktrack
+          envVarKey: CRON_SECRET
+      - key: WEB_HOSTPORT # Private-network address of the web service.
+        fromService:
+          type: web
+          name: hacktrack
+          property: hostport

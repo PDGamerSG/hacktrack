@@ -5,7 +5,7 @@ import { sendDueReminders } from "@/lib/push";
 
 export const maxDuration = 300;
 
-/** Vercel Cron, once a day: pull new hackathons, then send due reminders. */
+/** Daily cron job (Render Cron Job, or Vercel Cron), once a day: pull new hackathons, then send due reminders. */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   const header = request.headers.get("authorization") ?? "";

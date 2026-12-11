@@ -1,13 +1,14 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { BlobPreconditionFailedError, del, get, put } from "@vercel/blob";
+import { deployEnv, isHosted } from "./deploy.ts";
 import { connectPostgres } from "./postgres.ts";
 
 /**
  * Small JSON document store shared by every visitor.
  * Production uses Postgres. Other environments can still use Blob or local files.
  */
-const env = process.env.VERCEL_ENV ?? "development";
+const env = deployEnv;
 const blobEnabled = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 const blobPath = (name: string) => `hacktrack/${env}/${name}.json`;
 const filePath = (name: string) => path.join(process.cwd(), ".data", `${env}-${name}.json`);
@@ -17,7 +18,7 @@ let connection: Sql | undefined;
 function postgresConnection() {
   const url = process.env.DATABASE_URL;
   if (url) return (connection ??= connectPostgres(url));
-  if (process.env.VERCEL && env === "production")
+  if (isHosted && env === "production")
     throw new Error("Storage is not configured. Set DATABASE_URL for production.");
 }
 
@@ -47,7 +48,7 @@ async function load<T>(name: string, sql?: Sql): Promise<Loaded<T>> {
     const text = await new Response(result.stream).text();
     return { data: JSON.parse(text) as T, version: strongEtag(result.blob.etag) };
   }
-  if (process.env.VERCEL) throw new Error("Storage is not configured. Connect a Vercel Blob store to this project.");
+  if (isHosted) throw new Error("Storage is not configured. Set DATABASE_URL.");
   try {
     return { data: JSON.parse(await fs.readFile(filePath(name), "utf8")) as T, version: "local" };
   } catch (error) {
@@ -145,6 +146,6 @@ export async function deleteDoc(name: string) {
     return;
   }
   if (blobEnabled()) return del(blobPath(name));
-  if (process.env.VERCEL) throw new Error("Storage is not configured. Connect a Vercel Blob store to this project.");
+  if (isHosted) throw new Error("Storage is not configured. Set DATABASE_URL.");
   await fs.rm(filePath(name), { force: true });
 }
