@@ -82,7 +82,7 @@ export function MeSelect() {
 
   if (!team.length)
     return (
-      <Link href="/settings#team" className="me-select empty" title="Add the team in Settings, then pick yourself">
+      <Link href="/settings#team" className="me-select me-empty" title="Add the team in Settings, then pick yourself">
         <UserRound size={15} aria-hidden /> Add your team
       </Link>
     );

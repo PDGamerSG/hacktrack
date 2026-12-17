@@ -19,7 +19,7 @@ export function Nav() {
     <header className="topbar">
       <Link href="/" className="brand">
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny static SVG mark */}
-        <img src="/icon.svg" alt="" width={26} height={26} />
+        <img src="/icon.svg" alt="" width={24} height={24} />
         Hacktrack
       </Link>
       <nav aria-label="Main">

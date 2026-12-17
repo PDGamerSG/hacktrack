@@ -11,6 +11,7 @@ import { api, formatDate, useMounted, useNow } from "@/lib/client";
 import { countdown, DAY_MS, mergeOrder, msLeft, phase, registrationLeft, shortLeftLabel, sortByDeadline, sortByPosition, startsInLabel, timeLeftLabel, type Hackathon, type ReminderDays } from "@/lib/model";
 import { sourceName } from "@/lib/catalog-sources";
 import { imageUrl } from "@/lib/images";
+import { ImageLightbox } from "./image-lightbox";
 import { stepProgress } from "@/lib/workflow";
 import { ticketCounts } from "@/lib/tickets";
 import { checkpointStatus } from "@/lib/rules";
@@ -296,10 +297,7 @@ function Row({ h, index, now, maxDays, mounted, hasAi }: { h: Hackathon; index: 
       </div>
 
       {h.notesImage && !editing && (
-        <a className="row-image" href={imageUrl(h.notesImage)} target="_blank" rel="noreferrer" title="Open the notes image">
-          {/* eslint-disable-next-line @next/next/no-img-element -- private API image */}
-          <img src={imageUrl(h.notesImage)} alt={`Notes image for ${h.name}`} loading="lazy" />
-        </a>
+        <ImageLightbox src={imageUrl(h.notesImage)} alt={`Notes image for ${h.name}`} title="View the notes image" />
       )}
       {error && <p className="note error">{error}</p>}
       {editing && (

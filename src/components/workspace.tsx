@@ -11,6 +11,7 @@ import { api, formatDate, useMounted, useNow } from "@/lib/client";
 import { countdown, DAY_MS, msLeft, phase, shortLeftLabel, startsInLabel, timeLeftLabel, type Hackathon } from "@/lib/model";
 import { sourceName } from "@/lib/catalog-sources";
 import { imageUrl } from "@/lib/images";
+import { ImageLightbox } from "./image-lightbox";
 import { guessLinkKind, LINK_KINDS, linkText, STAGES, STARTER_STEPS, stepProgress, type HackathonLink, type LinkKind, type StageId, type Step } from "@/lib/workflow";
 import { applyVote, isStale, sortTickets, TICKET_STATUSES, ticketCounts, type Ticket as TicketData } from "@/lib/tickets";
 import { hackathonDays } from "@/lib/load";
@@ -138,10 +139,7 @@ function Header({ h, serverNow, hasAi, busy, run }: { h: Hackathon; serverNow: n
         <div className="ws-notes">
           {h.notes && <p>{h.notes}</p>}
           {h.notesImage && (
-            <a className="row-image" href={imageUrl(h.notesImage)} target="_blank" rel="noreferrer" title="Open the notes image">
-              {/* eslint-disable-next-line @next/next/no-img-element -- private API image */}
-              <img src={imageUrl(h.notesImage)} alt={`Notes image for ${h.name}`} loading="lazy" />
-            </a>
+            <ImageLightbox src={imageUrl(h.notesImage)} alt={`Notes image for ${h.name}`} title="View the notes image" />
           )}
         </div>
       )}

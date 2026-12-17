@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
+import { ImagePlus, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { api, fromLocalInput, shrinkImage, toLocalInput, uploadImage } from "@/lib/client";
 import { imageUrl } from "@/lib/images";
 import type { Hackathon, ReminderDays } from "@/lib/model";
+import { ImageLightbox } from "./image-lightbox";
 
 interface Props {
   /** Edit an existing hackathon instead of adding one. */
@@ -52,6 +53,9 @@ export function HackathonForm({ existing, initialUrl = "", hasAi, onDone }: Prop
   const [image, setImage] = useState<NotesImage>(existing?.notesImage ? { kind: "saved", id: existing.notesImage } : null);
   const [preparing, setPreparing] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  // dragenter and dragleave fire for every child, so count them to know when the drag really left.
+  const dragDepth = useRef(0);
   const [filling, setFilling] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null);
@@ -95,6 +99,53 @@ export function HackathonForm({ existing, initialUrl = "", hasAi, onDone }: Prop
     if (image?.kind !== "new") return;
     return () => URL.revokeObjectURL(image.preview);
   }, [image]);
+
+  // A file dropped beside the drop zone would make the browser leave the page and lose the form.
+  useEffect(() => {
+    const keep = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+    };
+    window.addEventListener("dragover", keep);
+    window.addEventListener("drop", keep);
+    return () => {
+      window.removeEventListener("dragover", keep);
+      window.removeEventListener("drop", keep);
+    };
+  }, []);
+
+  const carriesFiles = (event: React.DragEvent) => event.dataTransfer.types.includes("Files");
+  const dropHandlers = {
+    onDragEnter(event: React.DragEvent) {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      dragDepth.current += 1;
+      setDragging(true);
+    },
+    onDragOver(event: React.DragEvent) {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    },
+    onDragLeave(event: React.DragEvent) {
+      if (!carriesFiles(event)) return;
+      dragDepth.current = Math.max(0, dragDepth.current - 1);
+      if (dragDepth.current === 0) setDragging(false);
+    },
+    onDrop(event: React.DragEvent) {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      dragDepth.current = 0;
+      setDragging(false);
+      if (saving || preparing) return;
+      const files = Array.from(event.dataTransfer.files);
+      const file = files.find((f) => f.type.startsWith("image/"));
+      if (!file && files.length) {
+        setMessage({ kind: "error", text: "Drop an image file (PNG, JPEG, WebP or GIF)." });
+        return;
+      }
+      void pickImage(file);
+    },
+  };
 
   async function pickImage(file: File | undefined) {
     if (!file) return;
@@ -238,7 +289,7 @@ export function HackathonForm({ existing, initialUrl = "", hasAi, onDone }: Prop
         <span>Already submitted</span>
       </label>
 
-      <div className="field field-wide">
+      <div className={`field field-wide notes-field${dragging ? " dragging" : ""}`} {...dropHandlers}>
         <label htmlFor={`${formId}-notes`}>Notes</label>
         <textarea
           id={`${formId}-notes`}
@@ -254,31 +305,54 @@ export function HackathonForm({ existing, initialUrl = "", hasAi, onDone }: Prop
           }}
           placeholder="Theme, prizes, team…"
         />
-        <div className="notes-image">
-          {previewSrc && (
-            <div className="image-preview">
-              <a href={previewSrc} target="_blank" rel="noreferrer" title="Open the full image">
-                {/* eslint-disable-next-line @next/next/no-img-element -- local preview or private API image */}
-                <img src={previewSrc} alt="Image attached to the notes" />
-              </a>
-              <button type="button" className="icon-button remove-image" aria-label="Remove image" onClick={() => setImage(null)} disabled={saving}>
-                <X size={15} />
-              </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          hidden
+          onChange={(e) => void pickImage(e.target.files?.[0])}
+        />
+        {previewSrc ? (
+          <div className="notes-image">
+            <ImageLightbox src={previewSrc} alt="Image attached to the notes" className="image-preview" title="View the full image" />
+            <div className="notes-image-side">
+              <div className="notes-image-actions">
+                <button type="button" className="button ghost small" onClick={() => fileInput.current?.click()} disabled={preparing || saving}>
+                  {preparing ? <Loader2 className="spin" size={15} /> : <ImagePlus size={15} />}
+                  {preparing ? "Preparing…" : "Replace"}
+                </button>
+                <button type="button" className="button ghost small" onClick={() => setImage(null)} disabled={preparing || saving}>
+                  <Trash2 size={15} /> Remove
+                </button>
+              </div>
+              <small>
+                {image?.kind === "new" ? `Uploads when you ${existing ? "save" : "add the hackathon"}.` : "Drop or paste another image to replace it."}
+              </small>
             </div>
-          )}
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            hidden
-            onChange={(e) => void pickImage(e.target.files?.[0])}
-          />
-          <button type="button" className="button ghost small" onClick={() => fileInput.current?.click()} disabled={preparing || saving}>
-            {preparing ? <Loader2 className="spin" size={15} /> : <ImagePlus size={15} />}
-            {preparing ? "Preparing…" : image ? "Replace image" : "Add image"}
+            {dragging && <div className="drop-overlay" aria-hidden>Drop to replace the image</div>}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={`dropzone${dragging ? " over" : ""}`}
+            onClick={() => fileInput.current?.click()}
+            disabled={preparing || saving}
+          >
+            {preparing ? <Loader2 className="spin" size={20} aria-hidden /> : <ImagePlus size={20} aria-hidden />}
+            <span>
+              {preparing ? (
+                "Preparing the image…"
+              ) : dragging ? (
+                <strong>Drop the image here</strong>
+              ) : (
+                <>
+                  <strong>Drag an image here</strong> or click to browse
+                </>
+              )}
+            </span>
+            <small>PNG, JPEG, WebP or GIF. You can also paste one into the notes.</small>
           </button>
-          <small>{image?.kind === "new" ? `Uploads when you ${existing ? "save" : "add the hackathon"}.` : "PNG, JPEG, WebP or GIF. You can also paste an image into the notes."}</small>
-        </div>
+        )}
       </div>
 
       <div className="form-actions field-wide">
