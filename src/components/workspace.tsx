@@ -12,6 +12,7 @@ import { countdown, DAY_MS, msLeft, phase, shortLeftLabel, startsInLabel, timeLe
 import { sourceName } from "@/lib/catalog-sources";
 import { imageUrl } from "@/lib/images";
 import { ImageLightbox } from "./image-lightbox";
+import { Linkify } from "./linkify";
 import { guessLinkKind, LINK_KINDS, linkText, STAGES, STARTER_STEPS, stepProgress, type HackathonLink, type LinkKind, type StageId, type Step } from "@/lib/workflow";
 import { applyVote, isStale, sortTickets, TICKET_STATUSES, ticketCounts, type Ticket as TicketData } from "@/lib/tickets";
 import { hackathonDays } from "@/lib/load";
@@ -137,7 +138,7 @@ function Header({ h, serverNow, hasAi, busy, run }: { h: Hackathon; serverNow: n
       </div>
       {(h.notes || h.notesImage) && !editing && (
         <div className="ws-notes">
-          {h.notes && <p>{h.notes}</p>}
+          {h.notes && <p><Linkify text={h.notes} /></p>}
           {h.notesImage && (
             <ImageLightbox src={imageUrl(h.notesImage)} alt={`Notes image for ${h.name}`} title="View the notes image" />
           )}

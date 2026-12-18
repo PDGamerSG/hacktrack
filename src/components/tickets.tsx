@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { ArrowBigDown, ArrowBigUp, CalendarClock, Check, Hand, Loader2, Pencil, Play, Plus, RotateCcw, Trash2, TrendingDown, TrendingUp, UserRound, X } from "lucide-react";
 import { deviceId, formatDate, fromLocalInput, toLocalInput, useMounted } from "@/lib/client";
+import { Linkify } from "./linkify";
 import { PersonSelect, requestPick, useMyName } from "./team";
 import {
   PRIORITIES,
@@ -136,7 +137,7 @@ export function TicketCard({ ticket, busy, act, now, context, stale }: { ticket:
         <span className="ticket-number">#{ticket.number}</span>
         <p className="ticket-title">{ticket.title}</p>
       </div>
-      {ticket.details && <p className="ticket-details">{ticket.details}</p>}
+      {ticket.details && <p className="ticket-details"><Linkify text={ticket.details} /></p>}
       <div className="meta">
         {ticket.priority !== "normal" && <span className={`tag ${ticket.priority === "high" ? "missed" : "done"}`}>{ticket.priority === "high" ? "High priority" : "Low priority"}</span>}
         {ticket.voteMove?.to === ticket.priority && (
