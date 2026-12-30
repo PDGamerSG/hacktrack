@@ -2,15 +2,14 @@ import { after, connection } from "next/server";
 import { FoundList, type FoundItem } from "@/components/found-list";
 import { canonicalEventUrl } from "@/lib/catalog";
 import { listHackathons } from "@/lib/db";
-import { deployEnv } from "@/lib/deploy";
 import { readFound, refreshFound } from "@/lib/discovery";
 import { requestTime } from "@/lib/model";
 
 export default async function FoundPage() {
   await connection();
   const [{ catalog, stale }, hackathons] = await Promise.all([readFound(), listHackathons()]);
-  // The daily cron refreshes production, so page visits can use the saved catalog.
-  if (stale && deployEnv !== "production") {
+  // No scheduled job runs, so a visit to a stale list refreshes it in the background.
+  if (stale) {
     after(() => refreshFound().catch(() => undefined));
   }
   const seen = Object.values(catalog.firstSeen);

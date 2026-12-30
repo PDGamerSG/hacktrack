@@ -26,4 +26,4 @@ Hacktrack is a shared hackathon deadline tracker, optionally behind one site pas
 
 ## Data
 
-All visitors share one list stored in a private Vercel Blob store. Each hackathon's change history is kept in its own document. A daily Vercel cron refreshes Found and sends reminders. A native app for notifications is planned later.
+All visitors share one list stored in a Postgres database. Each hackathon's change history is kept in its own document. Found refreshes when someone opens it. Automatic reminders are off because no scheduled job runs. A native app for notifications is planned later.

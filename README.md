@@ -24,7 +24,7 @@ Everyone who opens the site (and signs in, when a password is set) sees and edit
 
 ## Reminders
 
-A Vercel cron job (`/api/cron/daily`, 03:30 UTC) refreshes the Found list and sends web push notifications:
+No scheduled job runs at the moment, so reminders are not sent automatically. The Found list refreshes when someone opens it. To turn reminders back on, set `CRON_SECRET` and have a scheduler call `/api/cron/daily` once a day with `Authorization: Bearer <CRON_SECRET>`. Each call sends web push notifications:
 
 - every 1, 2, 3 or 7 days per hackathon (or off), until it is marked submitted;
 - daily during the last 24 hours before the deadline;
@@ -53,9 +53,9 @@ Each hackathon becomes up to three events on one shared Google Calendar: the sub
 | Variable | Purpose |
 | --- | --- |
 | `SITE_PASSWORD` | Optional shared password for the site. Changing it signs everyone out. When unset, there is no sign-in and anyone who can reach the site can see and edit everything. |
-| `DATABASE_URL` | Pooled Neon Postgres connection URL. Required for Vercel production. |
+| `DATABASE_URL` | Postgres connection URL. Required in production. `render.yaml` sets it from the Render database. |
 | `BLOB_READ_WRITE_TOKEN` | Private Vercel Blob credentials for importing legacy data and for environments without a Postgres URL. |
-| `CRON_SECRET` | Authenticates Vercel Cron calls. |
+| `CRON_SECRET` | Optional. Authenticates calls to `/api/cron/daily`. Without it, the route refuses every call. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web push keys (`npx web-push generate-vapid-keys`). |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY`), `AI_GATEWAY_API_KEY` | Optional. An AI key for auto-fill and Read the rules; the first one found is used. A service saved in Settings takes priority. |
 | `AI_PROVIDER`, `AI_MODEL`, `AI_ENDPOINT`, `AI_API_KEY` | Optional. Pick a service by environment: `anthropic`, `openai`, `google`, `azure` (with `AZURE_API_KEY`, `AZURE_RESOURCE_NAME` and the deployment in `AI_MODEL`), `bedrock` (with `AWS_BEARER_TOKEN_BEDROCK`, or `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, plus `AWS_REGION`), `gateway`, or `compatible` (base URL in `AI_ENDPOINT`, key in `AI_API_KEY`). |
